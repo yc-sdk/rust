@@ -39,16 +39,18 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 
 ## Conventions
 
-- Edition 2024. MSRV is `rust-version` in `[workspace.package]` of the root `Cargo.toml` and the
-  toolchain of the `msrv` job in `.github/workflows/ci.yml`; change both together. Policy (spec
-  §8.2): no newer than stable minus 2 releases at SDK release time, raised only in a minor release.
+- Edition 2024. MSRV is `rust-version` in `[workspace.package]` of the root `Cargo.toml`; the
+  same version is repeated in the `msrv` job toolchain in `.github/workflows/ci.yml`, the MSRV
+  command above and `README.md`. Change all four together. Policy (spec §8.2): no newer than
+  stable minus 2 releases at SDK release time, raised only in a minor release.
 - Shared package fields (`version`, `edition`, `license`, `repository`, `rust-version`) live in
   `[workspace.package]`; crates inherit them with `<field>.workspace = true`.
 - Every crate under `crates/` has a `README.md`, plus a `LICENSE` and a `NOTICE` that are copies of
   the root files (keep them identical), `categories = ["api-bindings"]`, and lists `LICENSE` and
   `NOTICE` in `include`: cargo does not package them on its own.
-- `Cargo.lock` is committed. There is no `rust-toolchain.toml`: CI pins stable and the MSRV.
-- Dependencies are limited by spec §8.1; do not add others.
+- `Cargo.lock` is committed. There is no `rust-toolchain.toml`: CI uses current stable plus the pinned MSRV.
+- Runtime dependencies of published crates are limited by spec §8.1; do not add others.
+  Dev-dependencies and the unpublished generator are not covered.
 - Generated code (from the generator, subproject 2) is committed and never edited by hand: change
   the generator, regenerate, commit both.
 - Commit messages follow Conventional Commits.
