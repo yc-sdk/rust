@@ -1,0 +1,54 @@
+# yc-sdk/rust — agent and contributor rules
+
+Evergreen Yandex Cloud SDK for Rust (`yc-sdk`, `yc-sdk-*` crates). The master spec is
+[docs/spec/2026-12-08-yc-sdk-rust-1.0-design.md](docs/spec/2026-12-08-yc-sdk-rust-1.0-design.md) (in Russian),
+the single source of requirements. Each subproject (spec §11) gets its own design and plan that
+reference it. The whole `docs/` directory is local only (gitignored): the master spec in
+`docs/spec/` (the copy to edit) and the designs and plans in `docs/superpowers/`.
+
+## White room (mandatory)
+
+No official Rust SDK for Yandex Cloud has ever existed; this one is a clean-room implementation.
+You may use ONLY:
+
+- the master spec (`docs/spec/`) and subproject designs/plans written in this repo;
+- the protos in the `cloudapi/` submodule (github.com/yandex-cloud/cloudapi);
+- public Yandex Cloud documentation (https://yandex.cloud/docs);
+- github.com/yandex-cloud/go-sdk (branch `v2`) as a design reference (architectural principles,
+  not line-by-line porting), and its `services/endpoints/dynamic_endpoints.go` as data only, for
+  harvesting the endpoint map;
+- our own github.com/yc-sdk/js (`~/oss/yc-sdk/js`): the owner's clean-room MIT code;
+- documentation of crate dependencies and of specifications (gRPC A6, protobuf, OpenTelemetry
+  semconv for RPC, JWT RFC 7519/7518).
+
+FORBIDDEN: the community crates `yandex-cloud`, `yandex-cloud-sdk` and any other unofficial Rust
+SDK for Yandex Cloud (source and generated code); the `yandex-cloud/nodejs-sdk` repository and any
+of its forks. Do not open, search, fetch, install or quote them, not even to "just check". If a task
+seems to need them, stop and ask the owner.
+
+Every implementer and reviewer subagent prompt MUST include this section verbatim.
+
+## Commands
+
+- Clone with `git clone --recurse-submodules` to get `cloudapi/` (in an existing clone:
+  `git submodule update --init`)
+- `cargo fmt` / `cargo fmt --check`: format, apply / check
+- `cargo clippy --all-targets -- -D warnings`: lint; CI fails on any warning
+- `cargo test`: unit, integration and doc tests of the whole workspace
+- `cargo +1.98 check --all-targets`: MSRV check (`rustup toolchain install 1.98 --profile minimal`)
+
+## Conventions
+
+- Edition 2024. MSRV is `rust-version` in `[workspace.package]` of the root `Cargo.toml` and the
+  toolchain of the `msrv` job in `.github/workflows/ci.yml`; change both together. Policy (spec
+  §8.2): no newer than stable minus 2 releases at SDK release time, raised only in a minor release.
+- Shared package fields (`version`, `edition`, `license`, `repository`, `rust-version`) live in
+  `[workspace.package]`; crates inherit them with `<field>.workspace = true`.
+- Every crate under `crates/` has a `README.md`, plus a `LICENSE` and a `NOTICE` that are copies of
+  the root files (keep them identical), `categories = ["api-bindings"]`, and lists `LICENSE` and
+  `NOTICE` in `include`: cargo does not package them on its own.
+- `Cargo.lock` is committed. There is no `rust-toolchain.toml`: CI pins stable and the MSRV.
+- Dependencies are limited by spec §8.1; do not add others.
+- Generated code (from the generator, subproject 2) is committed and never edited by hand: change
+  the generator, regenerate, commit both.
+- Commit messages follow Conventional Commits.
