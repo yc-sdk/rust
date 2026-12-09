@@ -1,6 +1,7 @@
 //! Index of generated types and the prost-build call per group (spec §3.3).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 
 use prost_build::Module;
 use prost_reflect::{FileDescriptor, MessageDescriptor};
@@ -171,10 +172,47 @@ pub fn generate_group(
         .iter()
         .any(|f| f.messages().len() + f.enums().len() > 0);
     match output.remove(&own) {
-        Some(code) => Ok(code),
+        Some(code) => Ok(fence_indented_docs(&code)),
         None if !defines_types => Ok(String::new()),
         None => Err(format!("{loc}: prost-build produced no output")),
     }
+}
+
+/// Wraps indented code blocks of `///` docs in ```` ```text ````: rustdoc would compile them as
+/// Rust doctests (googleapis comments carry JSON examples).
+fn fence_indented_docs(code: &str) -> String {
+    // (indent before `///`, text after `///`) of a doc line.
+    fn split(line: &str) -> Option<(&str, &str)> {
+        let rest = line.trim_start();
+        let text = rest.strip_prefix("///")?;
+        Some((&line[..line.len() - rest.len()], text))
+    }
+    let indented = |l: &str| split(l).is_some_and(|(_, t)| t.starts_with("     "));
+    let blank = |l: &str| split(l).is_some_and(|(_, t)| t.trim().is_empty());
+    let lines: Vec<&str> = code.lines().collect();
+    let mut out = String::with_capacity(code.len());
+    let mut open = false;
+    for (i, line) in lines.iter().enumerate() {
+        let prev_blank = i > 0 && blank(lines[i - 1]);
+        if !open && indented(line) && prev_blank {
+            let (ind, _) = split(line).unwrap();
+            writeln!(out, "{ind}/// ```text").unwrap();
+            open = true;
+        } else if open && !indented(line) {
+            // Blank lines between indented lines stay inside the block.
+            let mut j = i;
+            while j < lines.len() && blank(lines[j]) {
+                j += 1;
+            }
+            if !(j > i && j < lines.len() && indented(lines[j])) {
+                let (ind, _) = split(line).unwrap_or(("", ""));
+                writeln!(out, "{ind}/// ```").unwrap();
+                open = false;
+            }
+        }
+        writeln!(out, "{line}").unwrap();
+    }
+    out
 }
 
 #[cfg(test)]
@@ -186,6 +224,15 @@ mod tests {
         let groups = testing::groups(&testing::pool());
         let index = TypeIndex::new(&groups);
         (groups, index)
+    }
+
+    #[test]
+    fn indented_docs_are_fenced() {
+        let code = "/// A.\n///\n///      { \"a\": 1\n///\n///        \"b\": 2 }\n///\n/// B.\npub struct X;\n";
+        assert_eq!(
+            fence_indented_docs(code),
+            "/// A.\n///\n/// ```text\n///      { \"a\": 1\n///\n///        \"b\": 2 }\n/// ```\n///\n/// B.\npub struct X;\n"
+        );
     }
 
     #[test]

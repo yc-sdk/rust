@@ -30,4 +30,4 @@ crates.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Generated code includes material from cloudapi, see [NOTICE](NOTICE).
+MIT, see [LICENSE](LICENSE). Generated code includes material from cloudapi, see [NOTICE](NOTICE); the google::* modules of yc-sdk are also under Apache-2.0, see [LICENSE-APACHE](LICENSE-APACHE).

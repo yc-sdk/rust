@@ -31,7 +31,9 @@ jobs:
           git diff --cached --exit-code
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --all-targets --features opentelemetry -p yc-sdk -- -D warnings
       - run: cargo test --locked
+      - run: cargo test --locked -p yc-sdk --features opentelemetry
 
   # Keep the toolchain in sync with rust-version in the root Cargo.toml.
   msrv:
@@ -57,3 +59,13 @@ jobs:
       - uses: taiki-e/install-action@cargo-hack
       - uses: Swatinem/rust-cache@v2
       - run: cargo hack check --workspace --each-feature --no-dev-deps
+
+  # Permissive licenses only; no OpenSSL (rustls is the only TLS stack).
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: taiki-e/install-action@cargo-deny
+      - run: cargo deny --locked check licenses bans

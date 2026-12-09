@@ -2,7 +2,7 @@
 /// Subtitle management service.
 /// Provides methods for creating, retrieving, updating, and deleting subtitles,
 /// which provide text translations or transcriptions of video content in various languages.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct SubtitleClient {
     inner: ::yc_sdk::__private::Client,
 }

@@ -5,7 +5,7 @@
 /// - Supported versions: Return successful InitResponse.
 /// - Deprecated versions: Return successful InitResponse with deprecation_warning.
 /// - Blocked versions: Return FAILED_PRECONDITION error with descriptive message.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct VersionControlClient {
     inner: ::yc_sdk::__private::Client,
 }

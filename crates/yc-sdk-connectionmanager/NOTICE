@@ -27,3 +27,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+The `google::*` modules of the `yc-sdk` crate also contain code generated from the Google APIs
+definitions (https://github.com/googleapis/googleapis), as vendored by cloudapi in
+third_party/googleapis, including documentation comments copied from those definitions.
+Copyright Google LLC. They are distributed under the Apache License, Version 2.0; see
+LICENSE-APACHE.

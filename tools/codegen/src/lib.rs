@@ -27,7 +27,9 @@ use crate::types::TypeIndex;
 /// Generates everything from `root/cloudapi` into `root/crates`; returns the number of files written.
 pub fn run(root: &Path, version: &str) -> Result<usize, String> {
     let cloudapi = root.join("cloudapi");
-    let files = input::proto_files(&cloudapi)?;
+    let mut files = input::proto_files(&cloudapi)?;
+    // No Yandex proto imports it, but core needs it for `ErrorDetail`.
+    files.push("google/rpc/error_details.proto".into());
     let pool = input::compile(
         &[cloudapi.clone(), cloudapi.join("third_party/googleapis")],
         &files,

@@ -3,7 +3,7 @@
 /// Provides methods for creating, retrieving, updating, and deleting live streams,
 /// as well as managing stream-related operations
 /// such as publishing, stopping, and generating playback URLs.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct StreamClient {
     inner: ::yc_sdk::__private::Client,
 }

@@ -3,7 +3,7 @@
 /// Provides methods for creating, retrieving, updating, and deleting channels,
 /// as well as managing channel-related operations such as access control.
 /// Channels serve as containers for videos and streams in an organization.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct ChannelClient {
     inner: ::yc_sdk::__private::Client,
 }

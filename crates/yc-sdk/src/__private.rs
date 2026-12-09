@@ -1,22 +1,25 @@
 //! Interface between generated clients and the core. Not a public API: it changes together with
 //! the generator (`tools/codegen`).
-//!
-//! Method bodies are stubs until the runtime lands (subproject 3); generated clients compile but
-//! must not be called yet.
 
 use std::pin::Pin;
 use std::time::Duration;
 
+use crate::call::{self, Route};
+use crate::error::{CallInfo, api_internal};
+use crate::operations::OPERATION_SERVICE;
+use crate::paging;
 use crate::{BoxStream, Error, Operation, Result, Sdk, Stream};
 
 /// A connection to one gRPC service.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Client {
-    _private: (),
+    pub(crate) sdk: Sdk,
+    #[allow(dead_code, reason = "read by the derived Debug")]
+    pub(crate) service: &'static str,
 }
 
 /// Per-call options set on a builder.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct CallOptions {
     pub timeout: Option<Duration>,
     pub headers: Vec<(String, String)>,
@@ -40,145 +43,159 @@ pub type RequestStream<Req> = Pin<Box<dyn Stream<Item = Req> + Send>>;
 pub type Unpack<T> = fn(Option<prost_types::Any>) -> Result<T>;
 
 impl Client {
-    pub fn new(_sdk: &Sdk, _service: &'static str) -> Result<Self> {
-        todo!("subproject 3")
+    /// Checks that an endpoint can be found for `service`; needs neither network nor a runtime.
+    pub fn new(sdk: &Sdk, service: &'static str) -> Result<Self> {
+        sdk.0.resolver.check_service(service)?;
+        Ok(Client {
+            sdk: sdk.clone(),
+            service,
+        })
     }
 
-    pub async fn unary<Req, Res>(
-        &self,
-        _path: &'static str,
-        _req: Req,
-        _o: CallOptions,
-    ) -> Result<Res>
+    pub async fn unary<Req, Res>(&self, path: &'static str, req: Req, o: CallOptions) -> Result<Res>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
     {
-        todo!("subproject 3")
+        let (res, _) = call::unary(&self.sdk, path, &req, o, Route::Resolve).await?;
+        Ok(res)
     }
 
     pub async fn server_streaming<Req, Res>(
         &self,
-        _path: &'static str,
-        _req: Req,
-        _o: CallOptions,
+        path: &'static str,
+        req: Req,
+        o: CallOptions,
     ) -> Result<BoxStream<Res>>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
     {
-        todo!("subproject 3")
+        call::server_streaming(&self.sdk, path, &req, o).await
     }
 
     /// `None` sends an empty stream.
     pub async fn client_streaming<Req, Res>(
         &self,
-        _path: &'static str,
-        _reqs: Option<RequestStream<Req>>,
-        _o: CallOptions,
+        path: &'static str,
+        reqs: Option<RequestStream<Req>>,
+        o: CallOptions,
     ) -> Result<Res>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
     {
-        todo!("subproject 3")
+        call::client_streaming(&self.sdk, path, reqs, o).await
     }
 
     /// `None` sends an empty stream.
     pub async fn bidi_streaming<Req, Res>(
         &self,
-        _path: &'static str,
-        _reqs: Option<RequestStream<Req>>,
-        _o: CallOptions,
+        path: &'static str,
+        reqs: Option<RequestStream<Req>>,
+        o: CallOptions,
     ) -> Result<BoxStream<Res>>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
     {
-        todo!("subproject 3")
+        call::bidi(&self.sdk, path, reqs, o).await
     }
 
     pub async fn operation<Req, M, R>(
         &self,
-        _path: &'static str,
-        _req: Req,
-        _o: CallOptions,
-        _metadata: Unpack<M>,
-        _response: Unpack<R>,
+        path: &'static str,
+        req: Req,
+        o: CallOptions,
+        metadata: Unpack<M>,
+        response: Unpack<R>,
     ) -> Result<Operation<M, R>>
     where
         Req: prost::Message + Send + 'static,
         M: Send + 'static,
         R: Send + 'static,
     {
-        todo!("subproject 3")
+        let (raw, info) = call::unary::<Req, crate::operation::Operation>(
+            &self.sdk,
+            path,
+            &req,
+            o,
+            Route::Resolve,
+        )
+        .await?;
+        let client = Client::new(&self.sdk, OPERATION_SERVICE)?;
+        Operation::new(raw, client, info, metadata, response)
     }
 
     pub fn pages<Req, Res, Item>(
         &self,
-        _path: &'static str,
-        _req: Req,
-        _o: CallOptions,
-        _p: Paging<Req, Res, Item>,
+        path: &'static str,
+        req: Req,
+        o: CallOptions,
+        p: Paging<Req, Res, Item>,
     ) -> BoxStream<Res>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
         Item: Send + 'static,
     {
-        todo!("subproject 3")
+        paging::pages(self.clone(), path, req, o, p)
     }
 
     pub fn items<Req, Res, Item>(
         &self,
-        _path: &'static str,
-        _req: Req,
-        _o: CallOptions,
-        _p: Paging<Req, Res, Item>,
+        path: &'static str,
+        req: Req,
+        o: CallOptions,
+        p: Paging<Req, Res, Item>,
     ) -> BoxStream<Item>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
         Item: Send + 'static,
     {
-        todo!("subproject 3")
+        paging::items(self.clone(), path, req, o, p)
     }
 
     #[allow(clippy::too_many_arguments)]
     pub async fn resolve_id<Req, Res, Item>(
         &self,
-        _path: &'static str,
-        _req: Req,
-        _name: String,
-        _o: CallOptions,
-        _p: Paging<Req, Res, Item>,
-        _set_filter: fn(&mut Req, String),
-        _id_name: fn(&Item) -> (&str, &str),
+        path: &'static str,
+        req: Req,
+        name: String,
+        o: CallOptions,
+        p: Paging<Req, Res, Item>,
+        set_filter: fn(&mut Req, String),
+        id_name: fn(&Item) -> (&str, &str),
     ) -> Result<String>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
         Item: Send + 'static,
     {
-        todo!("subproject 3")
+        paging::resolve_id(self, path, req, name, o, p, set_filter, id_name).await
     }
 }
 
 /// Unpacks a message of type `T`.
 pub fn unpack<T: prost::Message + prost::Name + Default>(
-    _any: Option<prost_types::Any>,
+    any: Option<prost_types::Any>,
 ) -> Result<T> {
-    todo!("subproject 3")
+    // The caller fills in the call details (`with_call`).
+    let info = CallInfo::default();
+    let any = any.ok_or_else(|| api_internal(&info, "the operation has no result"))?;
+    any.to_msg::<T>()
+        .map_err(|e| api_internal(&info, format!("cannot decode the operation result: {e}")))
 }
 
 /// For `google.protobuf.Empty` or an absent `metadata` annotation.
 pub fn unpack_unit(_any: Option<prost_types::Any>) -> Result<()> {
-    todo!("subproject 3")
+    Ok(())
 }
 
 /// For methods without the `(yandex.cloud.api.operation)` annotation.
-pub fn unpack_raw(_any: Option<prost_types::Any>) -> Result<prost_types::Any> {
-    todo!("subproject 3")
+pub fn unpack_raw(any: Option<prost_types::Any>) -> Result<prost_types::Any> {
+    Ok(any.unwrap_or_default())
 }
 
 /// Checks `(yandex.cloud.required)` fields; implemented for every message that has one at any depth.

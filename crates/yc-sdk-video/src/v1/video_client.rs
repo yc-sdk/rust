@@ -3,7 +3,7 @@
 /// Provides methods for creating, retrieving, updating, and deleting videos,
 /// as well as managing video-related operations such as transcoding, publishing,
 /// and generating playback URLs.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct VideoClient {
     inner: ::yc_sdk::__private::Client,
 }

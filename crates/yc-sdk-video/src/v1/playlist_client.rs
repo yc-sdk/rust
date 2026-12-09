@@ -2,7 +2,7 @@
 /// Playlist management service.
 /// Provides methods for creating, retrieving, updating, and deleting playlists,
 /// which are collections of videos or episodes that can be played sequentially.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct PlaylistClient {
     inner: ::yc_sdk::__private::Client,
 }

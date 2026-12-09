@@ -1,7 +1,8 @@
 //! Core of the Yandex Cloud SDK for Rust: credentials, transport, errors and endpoint resolution
 //! shared by the `yc-sdk-*` service crates.
 //!
-//! Work in progress: the runtime behind the generated clients is not implemented yet.
+//! See the crate [README](https://github.com/yc-sdk/rust/blob/main/crates/yc-sdk/README.md) for
+//! credentials, endpoints and features.
 
 // Generated code refers to this crate as `::yc_sdk` everywhere, including inside it.
 extern crate self as yc_sdk;
@@ -10,29 +11,38 @@ extern crate self as yc_sdk;
 // those names belong to the generated modules re-exported at the crate root.
 #[doc(hidden)]
 pub mod __private;
+mod call;
+mod channels;
+mod credentials;
+mod endpoints;
 mod error;
+mod operations;
+mod paging;
+mod retry;
+mod sdk;
+mod single_flight;
+mod stream;
+mod telemetry;
 
-use std::marker::PhantomData;
+/// Deadline of internal calls (token exchange, endpoint discovery).
+pub(crate) const INTERNAL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
 use std::pin::Pin;
 
-pub use error::{Error, Result};
+pub use credentials::{
+    Credentials, CredentialsProvider, default_credentials, iam_token, metadata_service,
+    metadata_service_at, service_account_key, service_account_key_file,
+};
+pub use error::{ApiError, Code, Error, ErrorDetail, OperationError, Result};
 pub use futures_core::Stream;
+pub use operations::{Operation, WaitOptions};
+pub use retry::{MethodRetry, RetryConfig, Throttling};
+pub use sdk::{Identity, Sdk, SdkBuilder, TlsConfig, TransportOptions};
 
 /// A boxed stream of results: what streaming calls, `items()` and `pages()` return.
 ///
 /// It is `Unpin`, so `next()`/`try_next()` work without pinning.
 pub type BoxStream<T> = Pin<Box<dyn Stream<Item = Result<T>> + Send>>;
-
-/// Entry point of the SDK: configuration, credentials and connections shared by all clients.
-#[derive(Clone)]
-pub struct Sdk {
-    _private: (),
-}
-
-/// A long-running operation started by a call, with metadata `M` and result `R`.
-pub struct Operation<M, R> {
-    _types: PhantomData<fn() -> (M, R)>,
-}
 
 mod generated;
 pub use generated::*;
