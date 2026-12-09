@@ -269,7 +269,6 @@ pub(crate) fn api_deadline(info: &CallInfo) -> Error {
 }
 
 /// Fills method, endpoint and request id of an `Api` error that has none yet.
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 9
 pub(crate) fn with_call(mut e: Error, info: &CallInfo) -> Error {
     if let Error::Api(a) = &mut e
         && a.method.is_empty()
@@ -281,7 +280,6 @@ pub(crate) fn with_call(mut e: Error, info: &CallInfo) -> Error {
     e
 }
 
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 12
 pub(crate) fn operation_error(status: rpc::Status, operation_id: &str) -> Error {
     Error::Operation(Box::new(OperationError {
         code: Code::from(status.code),

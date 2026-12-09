@@ -61,7 +61,6 @@ pub(crate) struct Inner {
     // used from Task 9+
     #[allow(dead_code)]
     pub throttling: Throttling,
-    #[allow(dead_code)] // used from Task 12
     pub poll_interval: Duration,
     pub resolver: Resolver,
     pub credentials: TokenSource,

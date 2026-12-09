@@ -8,6 +8,8 @@ use std::pin::Pin;
 use std::time::Duration;
 
 use crate::call::{self, Route};
+use crate::error::{CallInfo, api_internal};
+use crate::operations::OPERATION_SERVICE;
 use crate::{BoxStream, Error, Operation, Result, Sdk, Stream};
 
 /// A connection to one gRPC service.
@@ -105,18 +107,27 @@ impl Client {
 
     pub async fn operation<Req, M, R>(
         &self,
-        _path: &'static str,
-        _req: Req,
-        _o: CallOptions,
-        _metadata: Unpack<M>,
-        _response: Unpack<R>,
+        path: &'static str,
+        req: Req,
+        o: CallOptions,
+        metadata: Unpack<M>,
+        response: Unpack<R>,
     ) -> Result<Operation<M, R>>
     where
         Req: prost::Message + Send + 'static,
         M: Send + 'static,
         R: Send + 'static,
     {
-        todo!("subproject 3")
+        let (raw, info) = call::unary::<Req, crate::operation::Operation>(
+            &self.sdk,
+            path,
+            &req,
+            o,
+            Route::Resolve,
+        )
+        .await?;
+        let client = Client::new(&self.sdk, OPERATION_SERVICE)?;
+        Operation::new(raw, client, info, metadata, response)
     }
 
     pub fn pages<Req, Res, Item>(
@@ -171,19 +182,23 @@ impl Client {
 
 /// Unpacks a message of type `T`.
 pub fn unpack<T: prost::Message + prost::Name + Default>(
-    _any: Option<prost_types::Any>,
+    any: Option<prost_types::Any>,
 ) -> Result<T> {
-    todo!("subproject 3")
+    // The caller fills in the call details (`with_call`).
+    let info = CallInfo::default();
+    let any = any.ok_or_else(|| api_internal(&info, "the operation has no result"))?;
+    any.to_msg::<T>()
+        .map_err(|e| api_internal(&info, format!("cannot decode the operation result: {e}")))
 }
 
 /// For `google.protobuf.Empty` or an absent `metadata` annotation.
 pub fn unpack_unit(_any: Option<prost_types::Any>) -> Result<()> {
-    todo!("subproject 3")
+    Ok(())
 }
 
 /// For methods without the `(yandex.cloud.api.operation)` annotation.
-pub fn unpack_raw(_any: Option<prost_types::Any>) -> Result<prost_types::Any> {
-    todo!("subproject 3")
+pub fn unpack_raw(any: Option<prost_types::Any>) -> Result<prost_types::Any> {
+    Ok(any.unwrap_or_default())
 }
 
 /// Checks `(yandex.cloud.required)` fields; implemented for every message that has one at any depth.

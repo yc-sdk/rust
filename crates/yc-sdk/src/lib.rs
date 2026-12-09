@@ -15,6 +15,7 @@ mod channels;
 mod credentials;
 mod endpoints;
 mod error;
+mod operations;
 mod retry;
 mod sdk;
 mod single_flight;
@@ -23,7 +24,6 @@ mod stream;
 /// Deadline of internal calls (token exchange, endpoint discovery).
 pub(crate) const INTERNAL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
-use std::marker::PhantomData;
 use std::pin::Pin;
 
 pub use credentials::{
@@ -32,6 +32,7 @@ pub use credentials::{
 };
 pub use error::{ApiError, Code, Error, ErrorDetail, OperationError, Result};
 pub use futures_core::Stream;
+pub use operations::{Operation, WaitOptions};
 pub use retry::{MethodRetry, RetryConfig, Throttling};
 pub use sdk::{Identity, Sdk, SdkBuilder, TlsConfig, TransportOptions};
 
@@ -39,11 +40,6 @@ pub use sdk::{Identity, Sdk, SdkBuilder, TlsConfig, TransportOptions};
 ///
 /// It is `Unpin`, so `next()`/`try_next()` work without pinning.
 pub type BoxStream<T> = Pin<Box<dyn Stream<Item = Result<T>> + Send>>;
-
-/// A long-running operation started by a call, with metadata `M` and result `R`.
-pub struct Operation<M, R> {
-    _types: PhantomData<fn() -> (M, R)>,
-}
 
 mod generated;
 pub use generated::*;
