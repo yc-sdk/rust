@@ -40,6 +40,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   from `cloudapi/` (needs `rustfmt`); CI fails if the committed output differs. It deletes and
   rewrites those directories (the `yc-sdk-` prefix is reserved for generated crates). Then run any
   cargo command (e.g. `cargo check`) and commit `Cargo.lock` too, or CI fails at `--locked`
+- `cargo run -p yc-sdk-codegen -- harvest`: refresh `tools/codegen/endpoints/harvested.json` from the network (go-sdk endpoint map, `ApiEndpointService.List`) and run the probe gate; regenerate afterwards
 
 ## Conventions
 
