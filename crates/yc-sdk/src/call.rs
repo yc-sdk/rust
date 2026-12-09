@@ -155,9 +155,11 @@ struct Prepared {
 
 fn prepare(sdk: &Sdk, path: &'static str, o: &CallOptions, unary: bool) -> Result<Prepared> {
     let span = telemetry::rpc_span(path);
-    let deadline = o.timeout.map(|t| Instant::now() + t);
+    let deadline = o.timeout.and_then(|t| Instant::now().checked_add(t)); // overflow: no deadline
     #[cfg_attr(not(feature = "opentelemetry"), allow(unused_mut))]
-    let mut metadata = build_metadata(&sdk.0.headers, o, unary)?;
+    let mut metadata = build_metadata(&sdk.0.headers, o, unary).inspect_err(|e| {
+        telemetry::record_result(&span, code_of(e));
+    })?;
     // The last layer of the metadata (design 4.2 p. 3).
     #[cfg(feature = "opentelemetry")]
     telemetry::inject(&span, &mut metadata);

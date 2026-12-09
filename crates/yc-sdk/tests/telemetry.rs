@@ -87,6 +87,26 @@ async fn failed_call_marks_error() {
 }
 
 #[tokio::test]
+async fn prepare_error_marks_span() {
+    let buf = Buf::default();
+    let _g = buf.capture();
+    let fake = Fake::builder().start().await;
+    let sdk = fake.sdk().build().unwrap();
+    let o = CallOptions {
+        headers: vec![("bad header\n".into(), "v".into())],
+        ..Default::default()
+    };
+    Client::new(&sdk, SERVICE)
+        .unwrap()
+        .unary::<_, Echo>(ECHO, Echo { text: "x".into() }, o)
+        .await
+        .unwrap_err();
+    let log = buf.text();
+    assert!(log.contains(r#"otel.status_code="ERROR""#), "{log}");
+    assert!(log.contains("rpc.grpc.status_code="), "{log}");
+}
+
+#[tokio::test]
 async fn retries_stay_in_one_span() {
     let buf = Buf::default();
     let _g = buf.capture();

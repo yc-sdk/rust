@@ -271,3 +271,17 @@ async fn user_request_id_in_error() {
     assert_eq!(e.code, Code::NotFound);
     assert_eq!(e.request_id, "my-rid");
 }
+
+#[tokio::test]
+async fn huge_timeout_does_not_panic() {
+    let fake = Fake::builder()
+        .unary(ECHO, |_| async { reply(&Echo { text: "ok".into() }) })
+        .start()
+        .await;
+    let sdk = fake.sdk().build().unwrap();
+    let o = CallOptions {
+        timeout: Some(Duration::MAX),
+        ..Default::default()
+    };
+    call(&sdk, o).await.unwrap();
+}
