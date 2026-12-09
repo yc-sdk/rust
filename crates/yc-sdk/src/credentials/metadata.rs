@@ -69,7 +69,6 @@ struct TokenResponse {
 
 /// Requests a token from the metadata service: up to 5 attempts, pauses 100/200/400/800 ms
 /// after network errors, timeouts (1 s per attempt) and 5xx; 4xx and bad JSON fail at once.
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 8 (via TokenSource::token)
 pub(crate) async fn fetch(url: &MetadataUrl) -> Result<Token> {
     let mut pause = FIRST_PAUSE;
     for attempt in 1..=ATTEMPTS {

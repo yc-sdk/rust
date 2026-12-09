@@ -19,8 +19,6 @@ pub(crate) enum Target {
     Id(String),
 }
 
-// used from Tasks 7, 8, 10
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) struct Resolver {
     pub(crate) discovery_url: String,
     pub(crate) overrides: BTreeMap<String, String>,
@@ -45,8 +43,6 @@ fn no_endpoint(service: &str) -> Error {
     )
 }
 
-// used from Tasks 7, 8, 10
-#[cfg_attr(not(test), allow(dead_code))]
 impl Resolver {
     pub fn new(discovery_url: String, overrides: BTreeMap<String, String>) -> Resolver {
         Resolver {
@@ -104,7 +100,6 @@ impl Resolver {
         }
     }
 
-    #[allow(dead_code)] // used from Task 8
     pub async fn resolve(&self, _sdk: &Sdk, path: &str) -> Result<String> {
         match self.target(path) {
             Some(Target::Address(a)) => Ok(a),

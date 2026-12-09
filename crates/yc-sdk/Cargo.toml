@@ -11,6 +11,7 @@ include = ["src/**", "README.md", "LICENSE", "LICENSE-APACHE", "NOTICE"]
 
 [dependencies]
 futures-core = "0.3"
+http = "1"
 http-body-util = "0.1"
 hyper = { version = "1", default-features = false, features = ["client", "http1"] }
 hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
@@ -23,8 +24,13 @@ serde_json = "1"
 tokio = { version = "1", features = ["time", "sync", "net"] }
 tonic = { version = "0.14", default-features = false, features = ["channel", "tls-ring", "tls-webpki-roots"] }
 tracing = { version = "0.1", default-features = false, features = ["std"] }
+uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
+axum = { version = "0.8", default-features = false }
 ring = "0.17"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+tonic = { version = "0.14", default-features = false, features = ["server", "router", "tls-ring"] }
+tower = "0.5"
+tokio-stream = { version = "0.1", features = ["net"] }

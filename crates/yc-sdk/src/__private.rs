@@ -1,18 +1,21 @@
 //! Interface between generated clients and the core. Not a public API: it changes together with
 //! the generator (`tools/codegen`).
 //!
-//! Method bodies are stubs until the runtime lands (subproject 3); generated clients compile but
-//! must not be called yet.
+//! Only `Client::new` and `Client::unary` are implemented so far; the other methods are stubs.
 
 use std::pin::Pin;
 use std::time::Duration;
 
+use crate::call::{self, Route};
 use crate::{BoxStream, Error, Operation, Result, Sdk, Stream};
 
 /// A connection to one gRPC service.
 #[derive(Clone, Debug)]
 pub struct Client {
-    _private: (),
+    pub(crate) sdk: Sdk,
+    // used from Task 10 (discovery of method-level keys)
+    #[allow(dead_code)]
+    pub(crate) service: &'static str,
 }
 
 /// Per-call options set on a builder.
@@ -40,21 +43,22 @@ pub type RequestStream<Req> = Pin<Box<dyn Stream<Item = Req> + Send>>;
 pub type Unpack<T> = fn(Option<prost_types::Any>) -> Result<T>;
 
 impl Client {
-    pub fn new(_sdk: &Sdk, _service: &'static str) -> Result<Self> {
-        todo!("subproject 3")
+    /// Checks that an endpoint can be found for `service`; needs neither network nor a runtime.
+    pub fn new(sdk: &Sdk, service: &'static str) -> Result<Self> {
+        sdk.0.resolver.check_service(service)?;
+        Ok(Client {
+            sdk: sdk.clone(),
+            service,
+        })
     }
 
-    pub async fn unary<Req, Res>(
-        &self,
-        _path: &'static str,
-        _req: Req,
-        _o: CallOptions,
-    ) -> Result<Res>
+    pub async fn unary<Req, Res>(&self, path: &'static str, req: Req, o: CallOptions) -> Result<Res>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
     {
-        todo!("subproject 3")
+        let (res, _) = call::unary(&self.sdk, path, &req, o, Route::Resolve).await?;
+        Ok(res)
     }
 
     pub async fn server_streaming<Req, Res>(

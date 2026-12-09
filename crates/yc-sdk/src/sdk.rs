@@ -9,6 +9,7 @@ use rustls_pki_types::pem::PemObject;
 use rustls_pki_types::{CertificateDer, PrivateKeyDer};
 use tonic::metadata::{Ascii, MetadataKey, MetadataMap, MetadataValue};
 
+use crate::channels::Channels;
 use crate::credentials::TokenSource;
 use crate::endpoints::{DEFAULT_DISCOVERY_URL, Resolver};
 use crate::retry::Policies;
@@ -53,18 +54,19 @@ pub struct TransportOptions {
 #[derive(Clone)]
 pub struct Sdk(pub(crate) Arc<Inner>);
 
-// Fields are read from Task 8 on (channels, call).
-#[allow(dead_code)]
 pub(crate) struct Inner {
     /// Lower-case, validated keys.
     pub headers: MetadataMap,
+    #[allow(dead_code)] // used from Task 9
     pub retry: Policies,
+    // used from Task 9+
+    #[allow(dead_code)]
     pub throttling: Throttling,
+    #[allow(dead_code)] // used from Task 12
     pub poll_interval: Duration,
     pub resolver: Resolver,
     pub credentials: TokenSource,
-    pub tls: TlsConfig,
-    pub transport: TransportOptions,
+    pub channels: Channels,
 }
 
 impl fmt::Debug for Sdk {
@@ -219,8 +221,7 @@ impl SdkBuilder {
             poll_interval: self.poll_interval,
             resolver: Resolver::new(self.discovery_url, self.overrides),
             credentials: TokenSource::new(&credentials),
-            tls: self.tls,
-            transport: self.transport,
+            channels: Channels::new(self.tls, self.transport, self.retry.throttling),
         })))
     }
 }

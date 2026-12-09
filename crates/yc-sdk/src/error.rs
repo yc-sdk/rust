@@ -216,7 +216,6 @@ fn decode_details(details: &[Any]) -> Vec<ErrorDetail> {
 
 /// What is known about a call when an error is built.
 #[derive(Clone, Debug, Default)]
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 9
 pub(crate) struct CallInfo {
     pub method: &'static str,
     pub endpoint: String,
@@ -225,7 +224,6 @@ pub(crate) struct CallInfo {
 
 const TRACE_HEADER: &str = "x-server-trace-id";
 
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 9
 pub(crate) fn api_error(
     status: &tonic::Status,
     info: &CallInfo,
@@ -262,7 +260,6 @@ fn api(code: Code, message: String, info: &CallInfo) -> Error {
     }))
 }
 
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 9
 pub(crate) fn api_internal(info: &CallInfo, message: impl Into<String>) -> Error {
     api(Code::Internal, message.into(), info)
 }
