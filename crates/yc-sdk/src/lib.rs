@@ -33,3 +33,6 @@ pub struct Sdk {
 pub struct Operation<M, R> {
     _types: PhantomData<fn() -> (M, R)>,
 }
+
+mod generated;
+pub use generated::*;
