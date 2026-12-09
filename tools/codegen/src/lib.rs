@@ -9,6 +9,7 @@ pub mod names;
 #[cfg(test)]
 mod testing;
 pub mod types;
+pub mod validate;
 
 use std::collections::BTreeMap;
 
