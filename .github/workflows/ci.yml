@@ -69,3 +69,18 @@ jobs:
           submodules: true
       - uses: taiki-e/install-action@cargo-deny
       - run: cargo deny --locked check licenses bans
+
+  # The crates as crates.io will serve them: packaged, unpacked, used by examples/.
+  consumer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            examples -> examples/target
+      - run: sh .github/scripts/consumer.sh "$RUNNER_TEMP/pkg"

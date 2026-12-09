@@ -1,0 +1,13 @@
+[package]
+name = "yc-sdk-examples"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+futures-util = "0.3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+yc-sdk = "0.0.0"
+yc-sdk-vpc = "0.0.0"
