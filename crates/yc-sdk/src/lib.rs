@@ -10,6 +10,7 @@ extern crate self as yc_sdk;
 // those names belong to the generated modules re-exported at the crate root.
 #[doc(hidden)]
 pub mod __private;
+mod endpoints;
 mod error;
 // used from Task 7 (Policies::new), Tasks 8-9 (Policies::get, Budget, run)
 #[cfg_attr(not(test), allow(dead_code))]

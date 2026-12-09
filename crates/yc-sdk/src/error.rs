@@ -74,7 +74,6 @@ impl Error {
         }
     }
 
-    #[cfg_attr(not(test), allow(dead_code))] // used from Task 8
     pub(crate) fn endpoint(message: impl Into<String>, source: Option<Error>) -> Error {
         Error::Endpoint {
             message: message.into(),
