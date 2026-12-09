@@ -13,15 +13,16 @@ pub mod __private;
 mod credentials;
 mod endpoints;
 mod error;
-// used from Task 7 (Policies::new), Tasks 8-9 (Policies::get, Budget, run)
+// used from Tasks 8-9 (Policies::get, Budget, run)
 #[cfg_attr(not(test), allow(dead_code))]
 mod retry;
-// used from Task 7 (Sdk state)
+mod sdk;
+// used from Task 8 (TokenSource::token)
 #[cfg_attr(not(test), allow(dead_code))]
 mod single_flight;
 
 /// Deadline of internal calls (token exchange, endpoint discovery).
-// used from Task 7
+// used from Task 8 (token refresh)
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) const INTERNAL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
@@ -35,17 +36,12 @@ pub use credentials::{
 pub use error::{ApiError, Code, Error, ErrorDetail, OperationError, Result};
 pub use futures_core::Stream;
 pub use retry::{MethodRetry, RetryConfig, Throttling};
+pub use sdk::{Identity, Sdk, SdkBuilder, TlsConfig, TransportOptions};
 
 /// A boxed stream of results: what streaming calls, `items()` and `pages()` return.
 ///
 /// It is `Unpin`, so `next()`/`try_next()` work without pinning.
 pub type BoxStream<T> = Pin<Box<dyn Stream<Item = Result<T>> + Send>>;
-
-/// Entry point of the SDK: configuration, credentials and connections shared by all clients.
-#[derive(Clone)]
-pub struct Sdk {
-    _private: (),
-}
 
 /// A long-running operation started by a call, with metadata `M` and result `R`.
 pub struct Operation<M, R> {

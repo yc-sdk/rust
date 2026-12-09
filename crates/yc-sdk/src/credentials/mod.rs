@@ -72,7 +72,7 @@ impl<T: CredentialsProvider + 'static> From<T> for Credentials {
 const REFRESH_MARGIN: Duration = Duration::from_secs(5 * 60);
 
 #[derive(Clone)]
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 8 (TokenSource::token)
 pub(crate) struct Token {
     pub value: String,
     pub expires_at: SystemTime,
@@ -88,13 +88,13 @@ impl fmt::Debug for Token {
 }
 
 /// Cached token of a refreshable source (service account key, metadata service).
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 8 (TokenSource::token)
 pub(crate) struct TokenCache {
     current: Mutex<Option<Token>>,
     flight: SingleFlight<Token>,
 }
 
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 8 (TokenSource::token)
 impl TokenCache {
     pub fn new() -> Self {
         TokenCache {
@@ -148,7 +148,7 @@ impl TokenCache {
 }
 
 /// How a cached source gets a new token.
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 8 (TokenSource::token)
 pub(crate) enum Refresh {
     #[allow(dead_code)] // read from Task 11
     ServiceAccount(Arc<ServiceAccountKey>),
@@ -160,7 +160,8 @@ pub(crate) enum Refresh {
 pub(crate) struct DefaultChain;
 
 /// Token state of one `Credentials` inside an `Sdk`.
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+#[cfg_attr(not(test), allow(dead_code))]
+// used from Task 8 (TokenSource::token)
 // One value per credentials in an `Sdk`: the size difference does not matter.
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum TokenSource {
@@ -193,7 +194,7 @@ impl fmt::Debug for TokenSource {
     }
 }
 
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 8 (TokenSource::token)
 impl TokenSource {
     pub fn new(c: &Credentials) -> TokenSource {
         let cached = |refresh| TokenSource::Cached {
@@ -502,7 +503,7 @@ mod tests {
                 })
             }
         }
-        let sdk = Sdk { _private: () };
+        let sdk = Sdk::builder().credentials(iam_token("x")).build().unwrap();
         let src = TokenSource::new(&P(false).into());
         let e = src.token(&sdk).await.unwrap_err();
         assert!(matches!(e, Error::Credentials { .. }));
@@ -516,7 +517,12 @@ mod tests {
     #[tokio::test]
     async fn static_source_returns_token_and_hides_it() {
         let src = TokenSource::new(&iam_token("secret-2"));
-        assert_eq!(src.token(&Sdk { _private: () }).await.unwrap(), "secret-2");
+        assert_eq!(
+            src.token(&Sdk::builder().credentials(iam_token("x")).build().unwrap())
+                .await
+                .unwrap(),
+            "secret-2"
+        );
         assert_eq!(format!("{src:?}"), "IamToken");
         let d = format!("{:?}", tok("secret-3", Duration::from_secs(1)));
         assert!(!d.contains("secret-3"), "{d}");
