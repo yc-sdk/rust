@@ -66,6 +66,20 @@ Commit `Cargo.lock` with the output; CI runs with `--locked`. The generator dele
 `crates/yc-sdk-*/` and `crates/yc-sdk/src/generated/`: the `yc-sdk-` prefix is reserved for generated
 crates.
 
+`examples/` is a standalone cargo project (its own `[workspace]`) that builds against the packages
+exactly as crates.io will serve them. To check it the way a consumer sees it, then run a scenario
+against the packaged crates (`YC_FOLDER_ID` and credentials as in Quickstart):
+
+```sh
+d=$(mktemp -d)
+sh .github/scripts/consumer.sh "$d"
+cargo run --manifest-path examples/Cargo.toml --config "$d/patch.toml" --bin quickstart
+```
+
+## Releasing
+
+See [RELEASING.md](RELEASING.md).
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Generated code includes material from cloudapi, see [NOTICE](NOTICE); the google::* modules of yc-sdk are also under Apache-2.0, see [LICENSE-APACHE](LICENSE-APACHE).
