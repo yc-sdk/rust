@@ -6,4 +6,4 @@ allow = ["MIT", "Apache-2.0", "ISC", "BSD-3-Clause", "Unicode-3.0", "Zlib", "CDL
 confidence-threshold = 0.9
 
 [bans]
-deny = [{ crate = "openssl" }, { crate = "openssl-sys" }, { crate = "native-tls" }]
+deny = [{ crate = "openssl" }, { crate = "openssl-sys" }, { crate = "native-tls" }, { crate = "aws-lc-rs" }, { crate = "aws-lc-sys" }]
