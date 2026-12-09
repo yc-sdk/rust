@@ -5,6 +5,37 @@ long-running operations, pagination and endpoint resolution. It is shared by the
 `yc-sdk-*` service crates, which hold the typed clients. The core also contains the generated
 common types: `yandex.cloud.operation`, `yandex.cloud.endpoint`, `google.rpc` and others.
 
+## Quickstart
+
+```sh
+cargo add yc-sdk yc-sdk-vpc futures-util
+cargo add tokio --features macros,rt-multi-thread
+```
+
+```rust
+use futures_util::StreamExt;
+use yc_sdk::Sdk;
+use yc_sdk_vpc::v1::NetworkClient;
+
+#[tokio::main]
+async fn main() -> yc_sdk::Result<()> {
+    let folder_id = std::env::var("YC_FOLDER_ID").expect("set YC_FOLDER_ID");
+    // Credentials: YC_IAM_TOKEN, YC_SERVICE_ACCOUNT_KEY_FILE or the metadata service.
+    let sdk = Sdk::builder().build()?;
+    let networks = NetworkClient::new(&sdk)?;
+    let mut list = networks.list().folder_id(folder_id).items();
+    while let Some(network) = list.next().await {
+        let network = network?;
+        println!("{} {}", network.id, network.name);
+    }
+    Ok(())
+}
+```
+
+Run it with a folder ID and credentials, for example
+`YC_FOLDER_ID=<folder-id> YC_IAM_TOKEN=$(yc iam create-token) cargo run`. Each service area is its
+own crate (`yc-sdk-compute`, `yc-sdk-iam`, ...) with a client per API service.
+
 See the [repository](https://github.com/yc-sdk/rust) for details.
 
 ## Credentials

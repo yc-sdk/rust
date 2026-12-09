@@ -1,7 +1,45 @@
 # yc-sdk/rust
 
 Evergreen Yandex Cloud SDK for Rust: one crate per service area, generated from
-[yandex-cloud/cloudapi](https://github.com/yandex-cloud/cloudapi). Work in progress, not published yet.
+[yandex-cloud/cloudapi](https://github.com/yandex-cloud/cloudapi).
+
+## Quickstart
+
+```sh
+cargo add yc-sdk yc-sdk-vpc futures-util
+cargo add tokio --features macros,rt-multi-thread
+```
+
+```rust
+use futures_util::StreamExt;
+use yc_sdk::Sdk;
+use yc_sdk_vpc::v1::NetworkClient;
+
+#[tokio::main]
+async fn main() -> yc_sdk::Result<()> {
+    let folder_id = std::env::var("YC_FOLDER_ID").expect("set YC_FOLDER_ID");
+    // Credentials: YC_IAM_TOKEN, YC_SERVICE_ACCOUNT_KEY_FILE or the metadata service.
+    let sdk = Sdk::builder().build()?;
+    let networks = NetworkClient::new(&sdk)?;
+    let mut list = networks.list().folder_id(folder_id).items();
+    while let Some(network) = list.next().await {
+        let network = network?;
+        println!("{} {}", network.id, network.name);
+    }
+    Ok(())
+}
+```
+
+Run it with a folder ID and credentials, for example
+`YC_FOLDER_ID=<folder-id> YC_IAM_TOKEN=$(yc iam create-token) cargo run`. Each service area is its
+own crate (`yc-sdk-compute`, `yc-sdk-iam`, ...) with a client per API service.
+
+## Versioning
+
+All crates share one version and stay on 0.x: the SDK is generated from someone else's API, so it
+makes no API stability promise. A release with a breaking change, usually from a change in the
+cloudapi protos, bumps the minor version (`0.x` → `0.(x+1)`); any other release bumps the patch.
+Depend on `"0.x"` and `cargo update` takes only compatible releases.
 
 ## Development
 
