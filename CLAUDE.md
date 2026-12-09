@@ -36,6 +36,8 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - `cargo clippy --all-targets -- -D warnings`: lint; CI fails on any warning
 - `cargo test`: unit, integration and doc tests of the whole workspace
 - `cargo +1.98 check --all-targets`: MSRV check (`rustup toolchain install 1.98 --profile minimal`)
+- `cargo run -p yc-sdk-codegen`: regenerate `crates/yc-sdk-*/` and `crates/yc-sdk/src/generated/`
+  from `cloudapi/` (needs `rustfmt`); CI fails if the committed output differs
 
 ## Conventions
 
@@ -51,6 +53,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - `Cargo.lock` is committed. There is no `rust-toolchain.toml`: CI uses current stable plus the pinned MSRV.
 - Runtime dependencies of published crates are limited by spec §8.1; do not add others.
   Dev-dependencies and the unpublished generator are not covered.
-- Generated code (from the generator, subproject 2) is committed and never edited by hand: change
-  the generator, regenerate, commit both.
+- Generated code (`crates/yc-sdk-*/`, `crates/yc-sdk/src/generated/`, produced by `tools/codegen`)
+  is committed and never edited by hand: change the generator, regenerate, commit both. Hand-written
+  core modules must not be named `operation`, `endpoint`, `iam`, `google` or `generated`.
 - Commit messages follow Conventional Commits.

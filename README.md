@@ -15,6 +15,14 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
+The `crates/yc-sdk-*` crates and `crates/yc-sdk/src/generated/` are generated from `cloudapi/` by
+`tools/codegen`. After changing the generator or moving the submodule, regenerate and commit the
+result:
+
+```sh
+cargo run -p yc-sdk-codegen
+```
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Generated code includes material from cloudapi, see [NOTICE](NOTICE).
