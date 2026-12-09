@@ -2,6 +2,7 @@ mod common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+use std::time::Duration;
 
 use common::*;
 use tonic::Status;
@@ -16,6 +17,15 @@ const CREATE: &str = "/yandex.cloud.iam.v1.IamTokenService/Create";
 
 /// A fake that lists `iam` (unless `empty`) and serves `IamTokenService/Create`.
 async fn fake(empty: bool, fail_first: usize) -> Fake {
+    fake_with(empty, fail_first, Duration::ZERO).await
+}
+
+/// Like `fake(false, 0)`, but `List` answers only after `delay`.
+async fn slow_fake(delay: Duration) -> Fake {
+    fake_with(false, 0, delay).await
+}
+
+async fn fake_with(empty: bool, fail_first: usize, delay: Duration) -> Fake {
     let n = Arc::new(AtomicUsize::new(0));
     let fake = Arc::new(tokio::sync::OnceCell::<String>::new());
     let addr = fake.clone();
@@ -24,6 +34,7 @@ async fn fake(empty: bool, fail_first: usize) -> Fake {
             let first = n.fetch_add(1, SeqCst) < fail_first;
             let addr = addr.get().cloned().unwrap_or_default();
             async move {
+                tokio::time::sleep(delay).await;
                 if first {
                     return Err(Status::unavailable("down"));
                 }
@@ -66,14 +77,67 @@ fn sdk(f: &Fake) -> Sdk {
 }
 
 async fn create(sdk: &Sdk) -> Result<CreateIamTokenResponse, Error> {
+    create_with(sdk, CallOptions::default()).await
+}
+
+async fn create_within(sdk: &Sdk, t: Duration) -> Result<CreateIamTokenResponse, Error> {
+    let opts = CallOptions {
+        timeout: Some(t),
+        ..Default::default()
+    };
+    create_with(sdk, opts).await
+}
+
+async fn create_with(sdk: &Sdk, opts: CallOptions) -> Result<CreateIamTokenResponse, Error> {
     Client::new(sdk, "yandex.cloud.iam.v1.IamTokenService")
         .unwrap()
         .unary::<CreateIamTokenRequest, CreateIamTokenResponse>(
             CREATE,
             CreateIamTokenRequest::default(),
-            CallOptions::default(),
+            opts,
         )
         .await
+}
+
+#[tokio::test]
+async fn discovery_survives_caller_deadline() {
+    let f = slow_fake(Duration::from_millis(300)).await;
+    let sdk = sdk(&f);
+    assert!(
+        create_within(&sdk, Duration::from_millis(50))
+            .await
+            .is_err()
+    );
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    create(&sdk).await.unwrap();
+    assert_eq!(f.calls(LIST).len(), 1);
+}
+
+#[tokio::test]
+async fn short_deadlines_share_one_discovery() {
+    let f = slow_fake(Duration::from_millis(300)).await;
+    let sdk = sdk(&f);
+    let (a, b) = tokio::join!(
+        create_within(&sdk, Duration::from_millis(50)),
+        create_within(&sdk, Duration::from_millis(50)),
+    );
+    assert!(a.is_err() && b.is_err());
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    create(&sdk).await.unwrap();
+    assert_eq!(f.calls(LIST).len(), 1);
+}
+
+#[tokio::test]
+async fn dropped_caller_does_not_cancel_discovery() {
+    let f = slow_fake(Duration::from_millis(300)).await;
+    let sdk = sdk(&f);
+    let s = sdk.clone();
+    let task = tokio::spawn(async move { create(&s).await });
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    task.abort();
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    create(&sdk).await.unwrap();
+    assert_eq!(f.calls(LIST).len(), 1);
 }
 
 #[tokio::test]

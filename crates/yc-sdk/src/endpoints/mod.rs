@@ -3,6 +3,8 @@
 mod data;
 
 use std::collections::{BTreeMap, HashMap};
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -112,14 +114,37 @@ impl Resolver {
         }
     }
 
-    pub async fn resolve(&self, sdk: &Sdk, path: &str) -> Result<String> {
+    /// Boxed: the explicit `Send` type breaks the auto-trait cycle resolve -> spawned discovery
+    /// -> unary -> connect -> resolve.
+    pub fn resolve<'a>(
+        &'a self,
+        sdk: &'a Sdk,
+        path: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<String>> + Send + 'a>> {
+        Box::pin(self.resolve_inner(sdk, path))
+    }
+
+    async fn resolve_inner(&self, sdk: &Sdk, path: &str) -> Result<String> {
         match self.target(path) {
             Some(Target::Address(a)) => Ok(a),
             Some(Target::Id(id)) => {
                 let cached = self.cache.lock().unwrap().clone();
                 let ids = match cached {
                     Some(ids) => ids,
-                    None => self.flight.run(|| self.discover(sdk)).await?,
+                    None => {
+                        // The task owns the discovery, so dropping this future (deadline,
+                        // cancellation) does not cancel the shared `List` request.
+                        debug_assert!(std::ptr::eq(self, &sdk.0.resolver));
+                        let s = sdk.clone();
+                        tokio::spawn(async move {
+                            let r = &s.0.resolver;
+                            r.flight.run(|| r.discover(&s)).await
+                        })
+                        .await
+                        .map_err(|e| {
+                            Error::endpoint(format!("endpoint discovery task failed: {e}"), None)
+                        })??
+                    }
                 };
                 ids.get(&id).cloned().ok_or_else(|| {
                     // `warned` is set exactly when the snapshot replaced a failed discovery.
@@ -260,18 +285,22 @@ mod tests {
                 ..Default::default()
             },
         );
-        let sdk = Sdk::builder()
+        let mut sdk = Sdk::builder()
             .credentials(crate::iam_token("t"))
             .discovery_url(&url)
             .retry(retry)
             .build()
             .unwrap();
-        let mut r = Resolver::new(url, BTreeMap::new());
+        // Discovery runs on the resolver inside the `Sdk`, so point that one at the fakes.
+        let r = &mut Arc::get_mut(&mut sdk.0).unwrap().resolver;
         r.fallback = true;
         r.map = &[("x.p", "pid")];
         r.snapshot = &[("pid", "p.host:443")];
         for _ in 0..2 {
-            assert_eq!(r.resolve(&sdk, "/x.p.v1.S/M").await.unwrap(), "p.host:443");
+            assert_eq!(
+                sdk.0.resolver.resolve(&sdk, "/x.p.v1.S/M").await.unwrap(),
+                "p.host:443"
+            );
         }
         let log = String::from_utf8(buf.0.lock().unwrap().clone()).unwrap();
         assert_eq!(log.matches("WARN").count(), 1, "{log}");
