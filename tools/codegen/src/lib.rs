@@ -5,6 +5,7 @@ pub mod layout;
 pub mod names;
 #[cfg(test)]
 mod testing;
+pub mod types;
 
 use std::collections::BTreeMap;
 

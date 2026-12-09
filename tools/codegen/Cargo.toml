@@ -10,5 +10,6 @@ publish = false
 
 [dependencies]
 heck = "0.5"
+prost-build = { version = "0.14", default-features = false }
 prost-reflect = "0.16"
 protox = "0.10"
