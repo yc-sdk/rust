@@ -60,7 +60,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo hack check --workspace --each-feature --no-dev-deps
 
-  # Permissive licenses only; no OpenSSL (rustls is the only TLS stack).
+  # Permissive licenses only; no OpenSSL (rustls is the only TLS stack);
+  # direct dependencies from the allowlist (spec §8.1).
   deny:
     runs-on: ubuntu-latest
     steps:
@@ -69,6 +70,7 @@ jobs:
           submodules: true
       - uses: taiki-e/install-action@cargo-deny
       - run: cargo deny --locked check licenses bans
+      - run: sh .github/scripts/deps.sh
 
   # The crates as crates.io will serve them: packaged, unpacked, used by examples/.
   consumer:
