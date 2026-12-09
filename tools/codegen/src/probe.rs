@@ -177,6 +177,8 @@ pub struct Prober {
     timeout: Duration,
     delays: Vec<Duration>,
     channels: Mutex<HashMap<String, Result<Channel, String>>>,
+    /// At most `PARALLEL` calls in flight, across services and candidate probes.
+    in_flight: Semaphore,
 }
 
 impl Prober {
@@ -186,6 +188,7 @@ impl Prober {
             timeout,
             delays,
             channels: Mutex::default(),
+            in_flight: Semaphore::new(PARALLEL),
         }
     }
 
@@ -259,6 +262,12 @@ impl Prober {
                 }
             }
         };
+        // The wait for a permit is outside the deadline.
+        let _permit = self
+            .in_flight
+            .acquire()
+            .await
+            .expect("semaphore is never closed");
         match tokio::time::timeout(self.timeout, call).await {
             Err(_) => client_side(Code::DeadlineExceeded, "probe deadline exceeded".into()),
             Ok(Ok(())) => Answer {
@@ -304,18 +313,10 @@ pub async fn gate(
     h: &Harvested,
 ) -> Report {
     let (o, h) = (Arc::new(o.clone()), Arc::new(h.clone()));
-    let permits = Arc::new(Semaphore::new(PARALLEL));
     let mut tasks = JoinSet::new();
     for service in services {
-        let (service, prober, o, h, permits) = (
-            service.clone(),
-            prober.clone(),
-            o.clone(),
-            h.clone(),
-            permits.clone(),
-        );
+        let (service, prober, o, h) = (service.clone(), prober.clone(), o.clone(), h.clone());
         tasks.spawn(async move {
-            let _permit = permits.acquire().await.expect("semaphore is never closed");
             let name = service.full_name().to_string();
             let verdict = judge(&prober, &service, &o, &h).await;
             (name, verdict)
