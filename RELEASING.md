@@ -25,9 +25,8 @@ Publishing token from `rust-lang/crates-io-auth-action`.
    ```
 
 1. crates.io: sign in with GitHub as the owner; the account needs a verified email (otherwise
-   publishing is rejected). Create an API token with scopes `publish-new`, `publish-update`,
-   `trusted-publishing`, crate pattern `yc-sdk*`, expiry 7 days, and save it as the repo secret
-   `CARGO_REGISTRY_TOKEN`. Optionally email `help@crates.io` to raise the new-crate rate limit for the
+   publishing is rejected). Create an API token with scopes `publish-new`, `publish-update`, crate
+   pattern `yc-sdk*`, expiry 7 days, and save it as the repo secret `CARGO_REGISTRY_TOKEN`. Optionally email `help@crates.io` to raise the new-crate rate limit for the
    58 crates of the family; otherwise rc.0 takes about 9 hours (see "Rate limits").
 2. Yandex Cloud: a folder with spare quota `vpc.networks.count` (default 2 per cloud; shared with the
    js SDK smoke, so keep room for both). A service account with the role `vpc.privateAdmin` on the
@@ -47,17 +46,18 @@ Publishing token from `rust-lang/crates-io-auth-action`.
    `main`. Without a raised limit `publish` hits the 6 hour job limit: use "Re-run failed jobs"; it
    restarts only `publish` and continues where it stopped (the token lives 7 days, enough for both
    runs).
-5. Configure Trusted Publishing for every crate and forbid token publishing (`trustpub_only`), with the
-   same token. Set `TOKEN` first. A repeated `POST` creates a duplicate configuration, so after a
+5. Configure Trusted Publishing for every crate and forbid token publishing (`trustpub_only`). Create a
+   fresh crates.io token with only the `trusted-publishing` scope, crate pattern `yc-sdk*`, expiry 1
+   day (the step-1 token cannot be read back from the secret), and set `TOKEN` to it. A repeated `POST` creates a duplicate configuration, so after a
    failure re-run the loop only for the crates printed as `FAILED`.
 
    ```sh
-   TOKEN=...   # crates.io API token with the trusted-publishing scope
+   TOKEN=...   # the new token with only the trusted-publishing scope
    for c in $(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.publish != []) | .name'); do
-     curl -sf -A yc-sdk-release -H "Authorization: $TOKEN" -H 'Content-Type: application/json' \
+     curl -sSf -A yc-sdk-release -H "Authorization: $TOKEN" -H 'Content-Type: application/json' \
        -X POST https://crates.io/api/v1/trusted_publishing/github_configs \
        -d "{\"github_config\":{\"crate\":\"$c\",\"repository_owner\":\"yc-sdk\",\"repository_name\":\"rust\",\"workflow_filename\":\"release.yml\",\"environment\":null}}" > /dev/null \
-     && curl -sf -A yc-sdk-release -H "Authorization: $TOKEN" -H 'Content-Type: application/json' \
+     && curl -sSf -A yc-sdk-release -H "Authorization: $TOKEN" -H 'Content-Type: application/json' \
        -X PATCH "https://crates.io/api/v1/crates/$c" -d '{"crate":{"trustpub_only":true}}' > /dev/null \
      && echo "ok $c" || echo "FAILED $c"
      sleep 1
@@ -65,13 +65,15 @@ Publishing token from `rust-lang/crates-io-auth-action`.
    ```
 
    Then check the result in the crates.io UI on one crate (Settings -> Trusted Publishing).
-6. Delete the repo secret `CARGO_REGISTRY_TOKEN` and revoke the token on crates.io. From now on
+6. Delete the repo secret `CARGO_REGISTRY_TOKEN` and revoke both tokens (step 1 and step 5) on crates.io. From now on
    `release.yml` publishes through OIDC.
 
 ## 0.1.0
 
 7. Open the bump PR to `0.1.0`, merge it, run `release.yml` from `main`. Trusted Publishing is not
-   subject to the new-crate rate limit: it takes minutes.
+   subject to the new-crate rate limit: it takes minutes. All publishes share one 30-minute OIDC token;
+   an auth failure after about 30 minutes means it expired: use "Re-run failed jobs" (published crates
+   are skipped).
 8. Acceptance (master spec §9), by hand. In a clean directory:
 
    ```sh
@@ -91,11 +93,17 @@ Publishing token from `rust-lang/crates-io-auth-action`.
 
 1. Bump PR (generator and `Cargo.lock` must stay consistent, CI gates it):
    - set `version` in `[workspace.package]` of the root `Cargo.toml`;
-   - `cargo run -p yc-sdk-codegen` (rewrites the `=V` requirements in generated manifests);
+   - rewrite the `=` pins in the generated manifests (the workspace does not resolve until they
+     match; `\Q...\E` makes the dots literal), e.g. for `0.0.0` -> `0.1.0-rc.0`:
+     `perl -pi -e 's/"=\Q0.0.0\E"/"=0.1.0-rc.0"/g' crates/yc-sdk-*/Cargo.toml`;
+   - `cargo run -p yc-sdk-codegen` (must reproduce exactly these files);
    - `cargo check` and commit `Cargo.lock`;
-   - set the `yc-sdk` and `yc-sdk-vpc` requirements in `examples/Cargo.toml` to `"V"`.
+   - set the `yc-sdk` and `yc-sdk-vpc` requirements in `examples/Cargo.toml` to `"0.1.0-rc.0"` (the
+     new version).
 
-   The generation gate in `ci.yml` and step 5 of `consumer.sh` catch a missed spot. A breaking change
+   The generation gate in `ci.yml` catches a missed pin. Step 5 of `consumer.sh` catches an
+   `examples` requirement that does not match the new version (an incompatible one); a compatible
+   stale one (e.g. `"0.1.0"` with V = 0.1.1) passes and is harmless. A breaking change
    bumps the minor (`0.x` -> `0.(x+1)`), anything else the patch.
 2. Merge, then run `release.yml` from `main` (Actions -> Release -> Run workflow).
 3. If a job fails midway, use "Re-run failed jobs": green `ci` and `smoke` are not repeated, and
