@@ -10,6 +10,9 @@ extern crate self as yc_sdk;
 // those names belong to the generated modules re-exported at the crate root.
 #[doc(hidden)]
 pub mod __private;
+// used from Tasks 6 and 11 (token sources, IAM exchange)
+#[allow(dead_code)]
+mod credentials;
 mod endpoints;
 mod error;
 // used from Task 7 (Policies::new), Tasks 8-9 (Policies::get, Budget, run)
@@ -19,6 +22,10 @@ mod retry;
 use std::marker::PhantomData;
 use std::pin::Pin;
 
+pub use credentials::{
+    Credentials, CredentialsProvider, default_credentials, iam_token, metadata_service,
+    metadata_service_at, service_account_key, service_account_key_file,
+};
 pub use error::{ApiError, Code, Error, ErrorDetail, OperationError, Result};
 pub use futures_core::Stream;
 pub use retry::{MethodRetry, RetryConfig, Throttling};
