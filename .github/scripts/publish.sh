@@ -65,7 +65,7 @@ for c in $order; do
             break
         fi
         cat "$out" >&2
-        if [ "$n" -lt 30 ] && grep -qE '429|no matching package named' "$out"; then
+        if [ "$n" -lt 30 ] && grep -qE 'status 429|429 Too Many Requests|no matching package named|failed to select a version for the requirement' "$out"; then
             echo "publish.sh: $c: retry $n/30 in 60s" >&2
             sleep 60
             continue
