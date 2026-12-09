@@ -7,4 +7,4 @@ See the [repository](https://github.com/yc-sdk/rust) for details.
 
 ## License
 
-MIT, see LICENSE. Includes material from [cloudapi](https://github.com/yandex-cloud/cloudapi), see NOTICE.
+MIT AND Apache-2.0: MIT, see LICENSE; the google::* modules are generated from googleapis and are also under Apache-2.0, see LICENSE-APACHE. Includes material from [cloudapi](https://github.com/yandex-cloud/cloudapi), see NOTICE.

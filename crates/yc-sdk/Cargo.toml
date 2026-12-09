@@ -3,11 +3,11 @@ name = "yc-sdk"
 description = "Yandex Cloud SDK for Rust: core runtime"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license = "MIT AND Apache-2.0"
 repository.workspace = true
 rust-version.workspace = true
 categories = ["api-bindings"]
-include = ["src/**", "README.md", "LICENSE", "NOTICE"]
+include = ["src/**", "README.md", "LICENSE", "LICENSE-APACHE", "NOTICE"]
 
 [dependencies]
 futures-core = "0.3"

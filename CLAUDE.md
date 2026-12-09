@@ -54,7 +54,9 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   `[workspace.package]`; crates inherit them with `<field>.workspace = true`.
 - Every crate under `crates/` has a `README.md`, plus a `LICENSE` and a `NOTICE` that are copies of
   the root files (keep them identical), `categories = ["api-bindings"]`, and lists `LICENSE` and
-  `NOTICE` in `include`: cargo does not package them on its own.
+  `NOTICE` in `include`: cargo does not package them on its own. Exception: the core crate `yc-sdk`
+  contains code generated from googleapis (Apache-2.0), so it sets `license = "MIT AND Apache-2.0"`
+  instead of inheriting it and also ships `LICENSE-APACHE` (a copy of the root file) in `include`.
 - `Cargo.lock` is committed. There is no `rust-toolchain.toml`: CI uses current stable plus the pinned MSRV.
 - Runtime dependencies of published crates are limited by spec §8.1; do not add others.
   Dev-dependencies and the unpublished generator are not covered.
