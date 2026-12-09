@@ -57,6 +57,16 @@ pub(crate) fn inject(span: &Span, md: &mut tonic::metadata::MetadataMap) {
             }
         }
     }
-    let cx = span.context();
+    use opentelemetry::trace::TraceContextExt;
+    // The `yc_sdk` span may be filtered out: then fall back to the caller's span, then to the
+    // plain OTel context.
+    let has_span = |c: &opentelemetry::Context| c.span().span_context().is_valid();
+    let mut cx = span.context();
+    if !has_span(&cx) {
+        cx = Span::current().context();
+    }
+    if !has_span(&cx) {
+        cx = opentelemetry::Context::current();
+    }
     opentelemetry::global::get_text_map_propagator(|p| p.inject_context(&cx, &mut Injector(md)));
 }
