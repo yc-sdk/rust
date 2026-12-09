@@ -1,16 +1,21 @@
 //! The unary call path and call metadata.
 
+use std::future::Future;
+
 use http::uri::PathAndQuery;
 use prost::bytes::{Buf, BufMut, Bytes};
 use tokio::time::Instant;
+use tonic::client::Grpc;
 use tonic::codec::{Codec, DecodeBuf, Decoder, EncodeBuf, Encoder};
 use tonic::metadata::{Ascii, MetadataKey, MetadataMap, MetadataValue};
-use tonic::{Request, Status};
+use tonic::transport::Channel;
+use tonic::{Request, Status, Streaming};
 
-use crate::__private::CallOptions;
+use crate::__private::{CallOptions, RequestStream};
+use crate::channels::Entry;
 use crate::error::{CallInfo, api_deadline, api_error, api_internal};
 use crate::retry;
-use crate::{Code, Error, INTERNAL_TIMEOUT, Result, Sdk};
+use crate::{BoxStream, Code, Error, INTERNAL_TIMEOUT, Result, Sdk, stream};
 
 /// Passes message bytes through as they are, both ways.
 #[derive(Clone, Copy, Default)]
@@ -136,50 +141,50 @@ fn normalize(s: Status) -> Status {
     }
 }
 
-/// Sends one unary call with an already encoded body; returns the raw response.
-///
-/// The deadline covers everything: resolving, the token, every attempt and the pauses between.
-pub(crate) async fn unary_raw(
-    sdk: &Sdk,
-    path: &'static str,
-    body: Bytes,
-    o: CallOptions,
-    route: Route<'_>,
-) -> Result<(Bytes, CallInfo)> {
-    let inner = &sdk.0;
+/// What every call needs before the first byte goes out.
+struct Prepared {
+    deadline: Option<Instant>,
+    metadata: MetadataMap,
+    /// Known before anything can fail, so that every later error carries the request id.
+    info: CallInfo,
+}
+
+fn prepare(sdk: &Sdk, path: &'static str, o: &CallOptions, unary: bool) -> Result<Prepared> {
     let deadline = o.timeout.map(|t| Instant::now() + t);
-    let mut metadata = build_metadata(&inner.headers, &o, true)?;
-    // Known before anything can fail, so that every later error carries it.
+    let metadata = build_metadata(&sdk.0.headers, o, unary)?;
     let request_id = metadata
         .get("x-request-id")
         .and_then(|v| v.to_str().ok())
         .unwrap_or_default()
         .to_owned();
-    let mut info = CallInfo {
+    let info = CallInfo {
         method: path,
         endpoint: String::new(),
         request_id,
     };
-    let work = attempts(sdk, path, body, route, &mut metadata, deadline, &mut info);
-    let res = match deadline {
-        Some(d) => tokio::time::timeout_at(d, work).await,
-        None => Ok(work.await),
-    };
-    match res {
-        Ok(r) => r.map(|bytes| (bytes, info)),
-        Err(_) => Err(api_deadline(&info)),
+    Ok(Prepared {
+        deadline,
+        metadata,
+        info,
+    })
+}
+
+/// Awaits `work` until the deadline, if there is one; `None` if it passed first.
+async fn until<T>(deadline: Option<Instant>, work: impl Future<Output = T>) -> Option<T> {
+    match deadline {
+        Some(d) => tokio::time::timeout_at(d, work).await.ok(),
+        None => Some(work.await),
     }
 }
 
-async fn attempts(
+/// Resolves the endpoint and gets the token (into `metadata`); returns the channel.
+async fn connect(
     sdk: &Sdk,
     path: &'static str,
-    body: Bytes,
     route: Route<'_>,
     metadata: &mut MetadataMap,
-    deadline: Option<Instant>,
     info: &mut CallInfo,
-) -> Result<Bytes> {
+) -> Result<Entry> {
     let inner = &sdk.0;
     let (address, discovery) = match route {
         Route::Resolve => (inner.resolver.resolve(sdk, path).await?, false),
@@ -196,15 +201,64 @@ async fn attempts(
         v.set_sensitive(true);
         metadata.insert("authorization", v);
     }
-    let entry = inner.channels.get(&info.endpoint, discovery)?;
+    inner.channels.get(&info.endpoint, discovery)
+}
+
+fn request<T>(msg: T, metadata: &MetadataMap, deadline: Option<Instant>) -> Request<T> {
+    let mut req = Request::new(msg);
+    *req.metadata_mut() = metadata.clone();
+    if let Some(d) = deadline {
+        req.set_timeout(d.saturating_duration_since(Instant::now()));
+    }
+    req
+}
+
+/// tonic reports its own timeout as `Cancelled`.
+fn map_status(s: Status, deadline: Option<Instant>) -> Status {
+    match deadline {
+        Some(d) if s.code() == Code::Cancelled && Instant::now() >= d => {
+            Status::new(Code::DeadlineExceeded, "deadline exceeded")
+        }
+        _ => normalize(s),
+    }
+}
+
+/// Sends one unary call with an already encoded body; returns the raw response.
+///
+/// The deadline covers everything: resolving, the token, every attempt and the pauses between.
+pub(crate) async fn unary_raw(
+    sdk: &Sdk,
+    path: &'static str,
+    body: Bytes,
+    o: CallOptions,
+    route: Route<'_>,
+) -> Result<(Bytes, CallInfo)> {
+    let Prepared {
+        deadline,
+        mut metadata,
+        mut info,
+    } = prepare(sdk, path, &o, true)?;
+    let work = attempts(sdk, path, body, route, &mut metadata, deadline, &mut info);
+    match until(deadline, work).await {
+        Some(r) => r.map(|bytes| (bytes, info)),
+        None => Err(api_deadline(&info)),
+    }
+}
+
+async fn attempts(
+    sdk: &Sdk,
+    path: &'static str,
+    body: Bytes,
+    route: Route<'_>,
+    metadata: &mut MetadataMap,
+    deadline: Option<Instant>,
+    info: &mut CallInfo,
+) -> Result<Bytes> {
+    let entry = connect(sdk, path, route, metadata, info).await?;
     let grpc = entry.grpc();
     let attempt = || {
         let mut grpc = grpc.clone();
-        let mut req = Request::new(body.clone());
-        *req.metadata_mut() = metadata.clone();
-        if let Some(d) = deadline {
-            req.set_timeout(d.saturating_duration_since(Instant::now()));
-        }
+        let req = request(body.clone(), metadata, deadline);
         async move {
             grpc.ready().await.map_err(|e| {
                 Status::new(Code::Unavailable, format!("channel is not ready: {e}"))
@@ -212,18 +266,147 @@ async fn attempts(
             grpc.unary(req, PathAndQuery::from_static(path), BytesCodec)
                 .await
                 .map(|r| r.into_inner())
-                .map_err(|s| match deadline {
-                    // tonic reports its own timeout as `Cancelled`.
-                    Some(d) if s.code() == Code::Cancelled && Instant::now() >= d => {
-                        Status::new(Code::DeadlineExceeded, "deadline exceeded")
-                    }
-                    _ => normalize(s),
-                })
+                .map_err(|s| map_status(s, deadline))
         }
     };
-    retry::run(inner.retry.get(path), &entry.budget, attempt)
+    retry::run(sdk.0.retry.get(path), &entry.budget, attempt)
         .await
         .map_err(|s| api_error(&s, info, None))
+}
+
+/// Opens a streaming call: a single attempt under the deadline, never retried.
+async fn open<T, Fut>(
+    sdk: &Sdk,
+    path: &'static str,
+    p: &mut Prepared,
+    call: impl FnOnce(Grpc<Channel>, MetadataMap, Option<Instant>) -> Fut,
+) -> Result<T>
+where
+    Fut: Future<Output = std::result::Result<T, Status>>,
+{
+    let work = async {
+        let entry = connect(sdk, path, Route::Resolve, &mut p.metadata, &mut p.info).await?;
+        let mut grpc = entry.grpc();
+        grpc.ready()
+            .await
+            .map_err(|e| Status::new(Code::Unavailable, format!("channel is not ready: {e}")))
+            .map_err(|s| api_error(&s, &p.info, None))?;
+        call(grpc, p.metadata.clone(), p.deadline)
+            .await
+            .map_err(|s| api_error(&map_status(s, p.deadline), &p.info, None))
+    };
+    until(p.deadline, work)
+        .await
+        .unwrap_or_else(|| Err(api_deadline(&p.info)))
+}
+
+/// Reads a response stream until it ends, fails or the deadline passes; after that it is over.
+fn read<Res: prost::Message + Default + Send + 'static>(
+    rs: Streaming<Bytes>,
+    headers: MetadataMap,
+    p: Prepared,
+) -> BoxStream<Res> {
+    struct Reader {
+        rs: Streaming<Bytes>,
+        headers: MetadataMap,
+        deadline: Option<Instant>,
+        info: CallInfo,
+    }
+    let reader = Reader {
+        rs,
+        headers,
+        deadline: p.deadline,
+        info: p.info,
+    };
+    stream::unfold(Some(reader), |r| async move {
+        let mut r = r?;
+        let next = until(r.deadline, r.rs.message()).await;
+        let item = match next {
+            None => Err(api_deadline(&r.info)),
+            Some(Ok(None)) => return None,
+            Some(Ok(Some(b))) => match decode::<Res>(b, &r.info) {
+                Ok(m) => return Some((Ok(m), Some(r))),
+                Err(e) => Err(e),
+            },
+            Some(Err(s)) => Err(api_error(
+                &map_status(s, r.deadline),
+                &r.info,
+                Some(&r.headers),
+            )),
+        };
+        Some((item, None))
+    })
+}
+
+pub(crate) async fn server_streaming<
+    Req: prost::Message,
+    Res: prost::Message + Default + Send + 'static,
+>(
+    sdk: &Sdk,
+    path: &'static str,
+    req: &Req,
+    o: CallOptions,
+) -> Result<BoxStream<Res>> {
+    let mut p = prepare(sdk, path, &o, false)?;
+    let body = Bytes::from(req.encode_to_vec());
+    let res = open(sdk, path, &mut p, |mut grpc, md, d| async move {
+        grpc.server_streaming(
+            request(body, &md, d),
+            PathAndQuery::from_static(path),
+            BytesCodec,
+        )
+        .await
+    })
+    .await?;
+    let headers = res.metadata().clone();
+    Ok(read(res.into_inner(), headers, p))
+}
+
+pub(crate) async fn bidi<
+    Req: prost::Message + Send + 'static,
+    Res: prost::Message + Default + Send + 'static,
+>(
+    sdk: &Sdk,
+    path: &'static str,
+    reqs: Option<RequestStream<Req>>,
+    o: CallOptions,
+) -> Result<BoxStream<Res>> {
+    let mut p = prepare(sdk, path, &o, false)?;
+    let reqs = stream::encode(reqs.unwrap_or_else(stream::empty));
+    let res = open(sdk, path, &mut p, |mut grpc, md, d| async move {
+        grpc.streaming(
+            request(reqs, &md, d),
+            PathAndQuery::from_static(path),
+            BytesCodec,
+        )
+        .await
+    })
+    .await?;
+    let headers = res.metadata().clone();
+    Ok(read(res.into_inner(), headers, p))
+}
+
+pub(crate) async fn client_streaming<
+    Req: prost::Message + Send + 'static,
+    Res: prost::Message + Default,
+>(
+    sdk: &Sdk,
+    path: &'static str,
+    reqs: Option<RequestStream<Req>>,
+    o: CallOptions,
+) -> Result<Res> {
+    let mut p = prepare(sdk, path, &o, false)?;
+    let reqs = stream::encode(reqs.unwrap_or_else(stream::empty));
+    let res = open(sdk, path, &mut p, |mut grpc, md, d| async move {
+        grpc.client_streaming(
+            request(reqs, &md, d),
+            PathAndQuery::from_static(path),
+            BytesCodec,
+        )
+        .await
+    })
+    .await?;
+    decode(res.into_inner(), &p.info)
 }
 
 pub(crate) fn decode<Res: prost::Message + Default>(bytes: Bytes, info: &CallInfo) -> Result<Res> {

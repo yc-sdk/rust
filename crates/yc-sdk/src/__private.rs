@@ -1,7 +1,8 @@
 //! Interface between generated clients and the core. Not a public API: it changes together with
 //! the generator (`tools/codegen`).
 //!
-//! Only `Client::new` and `Client::unary` are implemented so far; the other methods are stubs.
+//! `Client::new`, `unary` and the three streaming calls are implemented so far; the other methods
+//! are stubs.
 
 use std::pin::Pin;
 use std::time::Duration;
@@ -63,43 +64,43 @@ impl Client {
 
     pub async fn server_streaming<Req, Res>(
         &self,
-        _path: &'static str,
-        _req: Req,
-        _o: CallOptions,
+        path: &'static str,
+        req: Req,
+        o: CallOptions,
     ) -> Result<BoxStream<Res>>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
     {
-        todo!("subproject 3")
+        call::server_streaming(&self.sdk, path, &req, o).await
     }
 
     /// `None` sends an empty stream.
     pub async fn client_streaming<Req, Res>(
         &self,
-        _path: &'static str,
-        _reqs: Option<RequestStream<Req>>,
-        _o: CallOptions,
+        path: &'static str,
+        reqs: Option<RequestStream<Req>>,
+        o: CallOptions,
     ) -> Result<Res>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
     {
-        todo!("subproject 3")
+        call::client_streaming(&self.sdk, path, reqs, o).await
     }
 
     /// `None` sends an empty stream.
     pub async fn bidi_streaming<Req, Res>(
         &self,
-        _path: &'static str,
-        _reqs: Option<RequestStream<Req>>,
-        _o: CallOptions,
+        path: &'static str,
+        reqs: Option<RequestStream<Req>>,
+        o: CallOptions,
     ) -> Result<BoxStream<Res>>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
     {
-        todo!("subproject 3")
+        call::bidi(&self.sdk, path, reqs, o).await
     }
 
     pub async fn operation<Req, M, R>(

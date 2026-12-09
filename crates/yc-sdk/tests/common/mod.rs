@@ -11,10 +11,12 @@ use std::task::{Context, Poll};
 use prost::bytes::{Buf, BufMut, Bytes};
 use tonic::codec::{Codec, DecodeBuf, Decoder, EncodeBuf, Encoder};
 use tonic::metadata::MetadataMap;
-use tonic::server::{Grpc, UnaryService};
+use tonic::server::{
+    ClientStreamingService, Grpc, ServerStreamingService, StreamingService, UnaryService,
+};
 use tonic::service::Routes;
 use tonic::transport::{Certificate, Identity, Server, ServerTlsConfig};
-use tonic::{Request, Status};
+use tonic::{Request, Status, Streaming};
 use yc_sdk::{MethodRetry, RetryConfig, SdkBuilder, TlsConfig, iam_token};
 
 pub const SERVICE: &str = "yandex.cloud.test.v1.TestService";
@@ -79,12 +81,33 @@ impl Decoder for BytesCodec {
     }
 }
 
+/// Response messages of a streaming handler.
+pub type Out = Pin<Box<dyn tokio_stream::Stream<Item = Result<Bytes, Status>> + Send>>;
+pub type StreamReply = Result<tonic::Response<Out>, Status>;
+
+/// A response stream that yields `items` and ends.
+pub fn out(items: Vec<Result<Bytes, Status>>) -> Out {
+    Box::pin(tokio_stream::iter(items))
+}
+
+/// A response stream fed by a channel; dropping the sender ends it.
+pub fn channel_out(rx: tokio::sync::mpsc::Receiver<Result<Bytes, Status>>) -> Out {
+    Box::pin(tokio_stream::wrappers::ReceiverStream::new(rx))
+}
+
 type BoxFuture = Pin<Box<dyn Future<Output = Reply> + Send>>;
+type StreamFuture = Pin<Box<dyn Future<Output = StreamReply> + Send>>;
 type UnaryHandler = Arc<dyn Fn(Call) -> BoxFuture + Send + Sync>;
+type ServerStreamHandler = Arc<dyn Fn(Call) -> StreamFuture + Send + Sync>;
+type ClientStreamHandler = UnaryHandler;
+type BidiHandler = Arc<dyn Fn(Call, Streaming<Bytes>) -> StreamFuture + Send + Sync>;
 
 #[derive(Clone)]
 enum Handler {
     Unary(UnaryHandler),
+    ServerStreaming(ServerStreamHandler),
+    ClientStreaming(ClientStreamHandler),
+    Bidi(BidiHandler),
 }
 
 type CallLog = Arc<Mutex<HashMap<String, Vec<Call>>>>;
@@ -121,6 +144,91 @@ impl UnaryService<Bytes> for UnaryAdapter {
     }
 }
 
+impl FakeService {
+    fn record(log: &CallLog, call: &Call) {
+        log.lock()
+            .unwrap()
+            .entry(call.path.clone())
+            .or_default()
+            .push(call.clone());
+    }
+}
+
+struct ServerStreamAdapter {
+    path: String,
+    handler: ServerStreamHandler,
+    log: CallLog,
+}
+
+impl ServerStreamingService<Bytes> for ServerStreamAdapter {
+    type Response = Bytes;
+    type ResponseStream = Out;
+    type Future = StreamFuture;
+
+    fn call(&mut self, req: Request<Bytes>) -> StreamFuture {
+        let call = Call {
+            path: self.path.clone(),
+            headers: req.metadata().clone(),
+            body: vec![req.into_inner()],
+        };
+        FakeService::record(&self.log, &call);
+        (self.handler)(call)
+    }
+}
+
+struct ClientStreamAdapter {
+    path: String,
+    handler: ClientStreamHandler,
+    log: CallLog,
+}
+
+impl ClientStreamingService<Bytes> for ClientStreamAdapter {
+    type Response = Bytes;
+    type Future = BoxFuture;
+
+    fn call(&mut self, req: Request<Streaming<Bytes>>) -> BoxFuture {
+        let (path, handler, log) = (self.path.clone(), self.handler.clone(), self.log.clone());
+        Box::pin(async move {
+            let headers = req.metadata().clone();
+            let mut incoming = req.into_inner();
+            let mut body = Vec::new();
+            while let Some(m) = incoming.message().await? {
+                body.push(m);
+            }
+            let call = Call {
+                path,
+                headers,
+                body,
+            };
+            FakeService::record(&log, &call);
+            handler(call).await
+        })
+    }
+}
+
+struct BidiAdapter {
+    path: String,
+    handler: BidiHandler,
+    log: CallLog,
+}
+
+impl StreamingService<Bytes> for BidiAdapter {
+    type Response = Bytes;
+    type ResponseStream = Out;
+    type Future = StreamFuture;
+
+    fn call(&mut self, req: Request<Streaming<Bytes>>) -> StreamFuture {
+        // The messages arrive later: `body` stays empty, the handler reads them itself.
+        let call = Call {
+            path: self.path.clone(),
+            headers: req.metadata().clone(),
+            body: Vec::new(),
+        };
+        FakeService::record(&self.log, &call);
+        (self.handler)(call, req.into_inner())
+    }
+}
+
 impl tower::Service<http::Request<axum::body::Body>> for FakeService {
     type Response = http::Response<tonic::body::Body>;
     type Error = Infallible;
@@ -140,6 +248,21 @@ impl tower::Service<http::Request<axum::body::Body>> for FakeService {
                 Some(Handler::Unary(handler)) => {
                     Grpc::new(BytesCodec)
                         .unary(UnaryAdapter { path, handler, log }, req)
+                        .await
+                }
+                Some(Handler::ServerStreaming(handler)) => {
+                    Grpc::new(BytesCodec)
+                        .server_streaming(ServerStreamAdapter { path, handler, log }, req)
+                        .await
+                }
+                Some(Handler::ClientStreaming(handler)) => {
+                    Grpc::new(BytesCodec)
+                        .client_streaming(ClientStreamAdapter { path, handler, log }, req)
+                        .await
+                }
+                Some(Handler::Bidi(handler)) => {
+                    Grpc::new(BytesCodec)
+                        .streaming(BidiAdapter { path, handler, log }, req)
                         .await
                 }
             })
@@ -216,6 +339,41 @@ impl FakeBuilder {
     {
         let h: UnaryHandler = Arc::new(move |c| Box::pin(f(c)));
         self.handlers.insert(path.to_owned(), Handler::Unary(h));
+        self
+    }
+
+    /// Gets one request, answers with a stream.
+    pub fn server_streaming<F, Fut>(mut self, path: &str, f: F) -> Self
+    where
+        F: Fn(Call) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = StreamReply> + Send + 'static,
+    {
+        let h: ServerStreamHandler = Arc::new(move |c| Box::pin(f(c)));
+        self.handlers
+            .insert(path.to_owned(), Handler::ServerStreaming(h));
+        self
+    }
+
+    /// Gets all requests (`Call::body`), then answers once.
+    pub fn client_streaming<F, Fut>(mut self, path: &str, f: F) -> Self
+    where
+        F: Fn(Call) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Reply> + Send + 'static,
+    {
+        let h: ClientStreamHandler = Arc::new(move |c| Box::pin(f(c)));
+        self.handlers
+            .insert(path.to_owned(), Handler::ClientStreaming(h));
+        self
+    }
+
+    /// Gets the incoming stream itself; `Call::body` is empty.
+    pub fn bidi<F, Fut>(mut self, path: &str, f: F) -> Self
+    where
+        F: Fn(Call, Streaming<Bytes>) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = StreamReply> + Send + 'static,
+    {
+        let h: BidiHandler = Arc::new(move |c, s| Box::pin(f(c, s)));
+        self.handlers.insert(path.to_owned(), Handler::Bidi(h));
         self
     }
 
