@@ -14,7 +14,9 @@ use crate::{Code, Error, Result};
 /// the service entry, then to the defaults (4 attempts, `Unavailable`, 100 ms to 20 s backoff).
 #[derive(Clone, Debug, Default)]
 pub struct RetryConfig {
+    /// Size of the retry budget of a channel.
     pub throttling: Throttling,
+    /// Overrides by `"pkg.Service"` or `"pkg.Service/Method"`.
     pub methods: HashMap<String, MethodRetry>,
 }
 
@@ -31,9 +33,13 @@ pub enum Throttling {
 /// Per-service or per-method override of the retry policy.
 #[derive(Clone, Debug, Default)]
 pub struct MethodRetry {
+    /// Total attempts, the first one included.
     pub max_attempts: Option<u32>,
+    /// Status codes that are retried.
     pub codes: Option<Vec<Code>>,
+    /// Pause before the first retry.
     pub initial_backoff: Option<Duration>,
+    /// Upper bound of the pause between retries.
     pub max_backoff: Option<Duration>,
 }
 

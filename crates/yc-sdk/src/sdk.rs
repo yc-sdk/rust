@@ -27,7 +27,9 @@ pub struct TlsConfig {
 /// A client certificate chain and its private key, both PEM.
 #[derive(Clone, Default)]
 pub struct Identity {
+    /// Certificate chain, PEM.
     pub cert: Vec<u8>,
+    /// Private key, PEM.
     pub key: Vec<u8>,
 }
 
@@ -41,12 +43,19 @@ impl fmt::Debug for Identity {
 /// Channel options; `None` keeps the tonic default.
 #[derive(Clone, Debug, Default)]
 pub struct TransportOptions {
+    /// Largest message accepted from the server, in bytes.
     pub max_receive_message_size: Option<usize>,
+    /// Largest message sent to the server, in bytes.
     pub max_send_message_size: Option<usize>,
+    /// Interval between HTTP/2 keep-alive pings.
     pub http2_keep_alive_interval: Option<Duration>,
+    /// How long to wait for a keep-alive ping acknowledgement.
     pub keep_alive_timeout: Option<Duration>,
+    /// Whether to send keep-alive pings on idle connections.
     pub keep_alive_while_idle: Option<bool>,
+    /// Timeout of establishing a connection.
     pub connect_timeout: Option<Duration>,
+    /// Whether to set `TCP_NODELAY`.
     pub tcp_nodelay: Option<bool>,
 }
 
@@ -85,6 +94,7 @@ impl fmt::Debug for Sdk {
 }
 
 impl Sdk {
+    /// Starts configuring an `Sdk`.
     pub fn builder() -> SdkBuilder {
         SdkBuilder::default()
     }
@@ -140,11 +150,13 @@ impl SdkBuilder {
         self
     }
 
+    /// Sets the TLS configuration of all channels.
     pub fn tls(mut self, tls: TlsConfig) -> Self {
         self.tls = tls;
         self
     }
 
+    /// Sets channel options (message sizes, keep-alive, timeouts).
     pub fn transport(mut self, t: TransportOptions) -> Self {
         self.transport = t;
         self
@@ -156,6 +168,7 @@ impl SdkBuilder {
         self
     }
 
+    /// Sets the retry policy.
     pub fn retry(mut self, r: RetryConfig) -> Self {
         self.retry = r;
         self

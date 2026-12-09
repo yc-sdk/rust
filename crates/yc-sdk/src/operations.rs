@@ -55,22 +55,27 @@ impl<M, R> Operation<M, R> {
         })
     }
 
+    /// Operation id assigned by the server.
     pub fn id(&self) -> &str {
         &self.raw.id
     }
 
+    /// Human-readable description of the operation.
     pub fn description(&self) -> &str {
         &self.raw.description
     }
 
+    /// Creation time, if the server sent it.
     pub fn created_at(&self) -> Option<&prost_types::Timestamp> {
         self.raw.created_at.as_ref()
     }
 
+    /// Whether the operation had finished when it was last fetched.
     pub fn done(&self) -> bool {
         self.raw.done
     }
 
+    /// Decoded operation metadata, if the method has any and the server sent it.
     pub fn metadata(&self) -> Option<&M> {
         self.metadata.as_ref()
     }
@@ -85,6 +90,7 @@ impl<M, R> Operation<M, R> {
         self.wait_with(WaitOptions::default()).await
     }
 
+    /// Like [`Operation::wait`], with per-call options.
     pub async fn wait_with(mut self, options: WaitOptions) -> Result<R> {
         let sdk: Sdk = self.client.sdk.clone();
         let interval = options.poll_interval.unwrap_or(sdk.0.poll_interval);
