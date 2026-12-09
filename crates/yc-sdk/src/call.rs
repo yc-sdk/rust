@@ -55,14 +55,10 @@ pub(crate) enum Route<'a> {
     /// Through the endpoint resolver.
     Resolve,
     /// To a known address.
-    // used from Tasks 10-11 (discovery, token exchange)
-    #[allow(dead_code)]
     Direct { address: &'a str, discovery: bool },
 }
 
 /// Options of SDK-internal calls: only the default deadline.
-// used from Tasks 10-11 (discovery, token exchange)
-#[allow(dead_code)]
 pub(crate) fn internal_options() -> CallOptions {
     CallOptions {
         timeout: Some(INTERNAL_TIMEOUT),

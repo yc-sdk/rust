@@ -2,9 +2,16 @@
 
 mod data;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
+use crate::call::{self, Route, internal_options};
+use crate::endpoint::{ListApiEndpointsRequest, ListApiEndpointsResponse};
+use crate::single_flight::SingleFlight;
 use crate::{Error, Result, Sdk};
+
+type Ids = Arc<HashMap<String, String>>;
 
 pub(crate) const DEFAULT_DISCOVERY_URL: &str = "api.cloud.yandex.net:443";
 
@@ -23,10 +30,12 @@ pub(crate) struct Resolver {
     pub(crate) discovery_url: String,
     pub(crate) overrides: BTreeMap<String, String>,
     pub(crate) map: &'static [(&'static str, &'static str)],
-    #[allow(dead_code)] // used from Task 10
     pub(crate) snapshot: &'static [(&'static str, &'static str)],
-    #[allow(dead_code)] // used from Task 10
     pub(crate) fallback: bool,
+    /// Endpoint id -> address; filled once for the life of the `Sdk`.
+    cache: Mutex<Option<Ids>>,
+    flight: SingleFlight<Ids>,
+    warned: AtomicBool,
 }
 
 /// `name`, then `name` without its last segment, and so on up to the first segment.
@@ -51,6 +60,9 @@ impl Resolver {
             overrides,
             map: data::MAP,
             snapshot: data::SNAPSHOT,
+            cache: Mutex::new(None),
+            flight: SingleFlight::new(),
+            warned: AtomicBool::new(false),
         }
     }
 
@@ -100,10 +112,25 @@ impl Resolver {
         }
     }
 
-    pub async fn resolve(&self, _sdk: &Sdk, path: &str) -> Result<String> {
+    pub async fn resolve(&self, sdk: &Sdk, path: &str) -> Result<String> {
         match self.target(path) {
             Some(Target::Address(a)) => Ok(a),
-            Some(Target::Id(_)) => todo!("Task 10: discovery"),
+            Some(Target::Id(id)) => {
+                let cached = self.cache.lock().unwrap().clone();
+                let ids = match cached {
+                    Some(ids) => ids,
+                    None => self.flight.run(|| self.discover(sdk)).await?,
+                };
+                ids.get(&id).cloned().ok_or_else(|| {
+                    Error::endpoint(
+                        format!(
+                            "endpoint id {id:?} is not in the discovery response from {}",
+                            self.discovery_url
+                        ),
+                        None,
+                    )
+                })
+            }
             None => Err(no_endpoint(
                 path.trim_start_matches('/')
                     .split('/')
@@ -111,6 +138,56 @@ impl Resolver {
                     .unwrap_or(path),
             )),
         }
+    }
+
+    /// Asks the discovery service (or, by default, the snapshot) and caches the answer.
+    async fn discover(&self, sdk: &Sdk) -> Result<Ids> {
+        // Checked again inside the flight: a run may have finished since the caller looked.
+        if let Some(ids) = self.cache.lock().unwrap().clone() {
+            return Ok(ids);
+        }
+        // `Box::pin` breaks the async type cycle resolve -> unary -> resolve; the direct route
+        // never resolves again.
+        let listed = Box::pin(call::unary::<_, ListApiEndpointsResponse>(
+            sdk,
+            "/yandex.cloud.endpoint.ApiEndpointService/List",
+            &ListApiEndpointsRequest::default(),
+            internal_options(),
+            Route::Direct {
+                address: &self.discovery_url,
+                discovery: true,
+            },
+        ))
+        .await;
+        let ids: HashMap<String, String> = match listed {
+            Ok((res, _)) => res
+                .endpoints
+                .into_iter()
+                .map(|e| (e.id, e.address))
+                .collect(),
+            Err(e) if self.fallback => {
+                if !self.warned.swap(true, Ordering::Relaxed) {
+                    tracing::warn!(
+                        target: "yc_sdk",
+                        error = %e,
+                        "endpoint discovery failed, using the built-in endpoint snapshot"
+                    );
+                }
+                self.snapshot
+                    .iter()
+                    .map(|(k, v)| (k.to_string(), v.to_string()))
+                    .collect()
+            }
+            Err(e) => {
+                return Err(Error::endpoint(
+                    format!("endpoint discovery at {} failed", self.discovery_url),
+                    Some(e),
+                ));
+            }
+        };
+        let ids = Arc::new(ids);
+        *self.cache.lock().unwrap() = Some(ids.clone());
+        Ok(ids)
     }
 }
 
@@ -139,6 +216,59 @@ mod tests {
 
     fn id(s: &str) -> Option<Target> {
         Some(Target::Id(s.into()))
+    }
+
+    #[tokio::test]
+    async fn fallback_uses_snapshot_and_warns_once() {
+        use std::sync::Mutex;
+        #[derive(Clone)]
+        struct Buf(Arc<Mutex<Vec<u8>>>);
+        impl std::io::Write for Buf {
+            fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(b);
+                Ok(b.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let buf = Buf(Arc::default());
+        let b = buf.clone();
+        let sub = tracing_subscriber::fmt()
+            .with_writer(move || b.clone())
+            .with_ansi(false)
+            .finish();
+        let _g = tracing::subscriber::set_default(sub);
+
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let url = format!("localhost:{port}");
+        let mut retry = crate::RetryConfig::default();
+        retry.methods.insert(
+            "yandex.cloud.endpoint.ApiEndpointService".into(),
+            crate::MethodRetry {
+                max_attempts: Some(1),
+                ..Default::default()
+            },
+        );
+        let sdk = Sdk::builder()
+            .credentials(crate::iam_token("t"))
+            .discovery_url(&url)
+            .retry(retry)
+            .build()
+            .unwrap();
+        let mut r = Resolver::new(url, BTreeMap::new());
+        r.fallback = true;
+        r.map = &[("x.p", "pid")];
+        r.snapshot = &[("pid", "p.host:443")];
+        for _ in 0..2 {
+            assert_eq!(r.resolve(&sdk, "/x.p.v1.S/M").await.unwrap(), "p.host:443");
+        }
+        let log = String::from_utf8(buf.0.lock().unwrap().clone()).unwrap();
+        assert_eq!(log.matches("WARN").count(), 1, "{log}");
     }
 
     #[test]
