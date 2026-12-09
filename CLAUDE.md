@@ -42,6 +42,11 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   directories and overwrites `data.rs` (the `yc-sdk-` prefix is reserved for generated crates).
   Then run any cargo command (e.g. `cargo check`) and commit `Cargo.lock` too, or CI fails at
   `--locked`
+- `sh .github/scripts/consumer.sh "$(mktemp -d)"`: package the workspace and build `examples/` against
+  the packages, as a consumer would (CI job `consumer`)
+- `sh .github/scripts/deps.sh`: check direct dependencies against the allowlist (spec §8.1)
+- `sh .github/scripts/publish.sh --dry-run`: print the publish order and which crates would be
+  published or skipped; publishes nothing
 - `cargo run -p yc-sdk-codegen -- harvest`: refresh `tools/codegen/endpoints/harvested.json` from
   the network (go-sdk endpoint map, `ApiEndpointService.List`) and run the probe gate; regenerate
   afterwards
@@ -55,7 +60,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - Versions stay 0.x with no API stability promise (spec §9): the SDK is generated over someone
   else's API. A release with a breaking change bumps the minor (`0.x` → `0.(x+1)`), any other
   release bumps the patch.
-- Shared package fields (`version`, `edition`, `license`, `repository`, `rust-version`) live in
+- Shared package fields (`version`, `edition`, `license`, `repository`, `rust-version`, `keywords`) live in
   `[workspace.package]`; crates inherit them with `<field>.workspace = true`.
 - Every crate under `crates/` has a `README.md`, plus a `LICENSE` and a `NOTICE` that are copies of
   the root files (keep them identical), `categories = ["api-bindings"]`, and lists `LICENSE` and
@@ -70,4 +75,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   by hand: change the generator, regenerate, commit both. `tools/codegen/endpoints/overrides.json`
   is edited by hand, `harvested.json` only by the harvest. Hand-written
   core modules must not be named `operation`, `endpoint`, `iam`, `google` or `generated`.
+- `examples/` is a standalone project (own `[workspace]`), not a workspace member; its
+  `yc-sdk`/`yc-sdk-vpc` requirements equal the workspace version and change in the version-bump PR
+  (see RELEASING.md).
 - Commit messages follow Conventional Commits.

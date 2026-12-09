@@ -1,0 +1,48 @@
+name: Smoke
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A cancelled run leaves a network behind: never cancel mid-run.
+    concurrency:
+      group: smoke
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: |
+            . -> target
+            examples -> examples/target
+      - name: Credentials
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID }}
+        run: |
+          [ -n "$YC_SA_KEY" ] || { echo "::error::secret YC_SA_KEY is empty"; exit 1; }
+          [ -n "$YC_FOLDER_ID" ] || { echo "::error::variable YC_FOLDER_ID is empty"; exit 1; }
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/key.json"
+      - name: Build consumer packages
+        run: sh .github/scripts/consumer.sh "$RUNNER_TEMP/pkg"
+      - name: Quickstart
+        run: cargo run --manifest-path examples/Cargo.toml --config "$RUNNER_TEMP/pkg/patch.toml" --bin quickstart
+        env:
+          YC_SERVICE_ACCOUNT_KEY_FILE: ${{ runner.temp }}/key.json
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID }}
+      - name: Operations
+        run: cargo run --manifest-path examples/Cargo.toml --config "$RUNNER_TEMP/pkg/patch.toml" --bin operations
+        env:
+          YC_SERVICE_ACCOUNT_KEY_FILE: ${{ runner.temp }}/key.json
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID }}
