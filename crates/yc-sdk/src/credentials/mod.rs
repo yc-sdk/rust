@@ -118,16 +118,12 @@ mod tests {
     #[test]
     fn key_file_errors() {
         let err = service_account_key_file("/nonexistent").err().unwrap();
-        let Error::Credentials {
-            source: Some(source),
-            ..
-        } = err
-        else {
-            panic!("{err:?}")
-        };
-        // `source` is an `Arc<dyn Error>`: look through it to the io::Error.
-        let source: &(dyn std::error::Error + 'static) = &*source;
-        assert!(source.is::<std::io::Error>());
+        assert!(matches!(err, Error::Credentials { .. }));
+        assert!(
+            std::error::Error::source(&err)
+                .unwrap()
+                .is::<std::io::Error>()
+        );
     }
 
     #[test]

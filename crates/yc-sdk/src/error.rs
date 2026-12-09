@@ -11,14 +11,12 @@ pub use tonic::Code;
 type Source = Arc<dyn std::error::Error + Send + Sync>;
 
 /// An error returned by the SDK.
-#[derive(Debug, Clone, thiserror::Error)]
+#[derive(Debug, Clone)]
 #[non_exhaustive]
 pub enum Error {
     /// The server answered with a gRPC error status.
-    #[error("{0}")]
     Api(Box<ApiError>),
     /// A credentials provider failed to produce a token.
-    #[error("{message}")]
     Credentials {
         /// Human-readable description.
         message: String,
@@ -26,10 +24,8 @@ pub enum Error {
         source: Option<Source>,
     },
     /// A long-running operation finished with an error.
-    #[error("{0}")]
     Operation(Box<OperationError>),
     /// A field marked `(yandex.cloud.required)` in the API is not set.
-    #[error("required field `{field}` of `{message}` is not set")]
     MissingRequiredField {
         /// Full proto name of the message, e.g. `yandex.cloud.compute.v1.GetInstanceRequest`.
         message: &'static str,
@@ -37,10 +33,8 @@ pub enum Error {
         field: &'static str,
     },
     /// Invalid SDK configuration.
-    #[error("{0}")]
     Config(String),
     /// A service endpoint could not be resolved.
-    #[error("{message}")]
     Endpoint {
         /// Human-readable description.
         message: String,
@@ -48,8 +42,34 @@ pub enum Error {
         source: Option<Source>,
     },
     /// The SDK was used incorrectly.
-    #[error("{0}")]
     Usage(String),
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::Api(e) => write!(f, "{e}"),
+            Error::Credentials { message, .. } | Error::Endpoint { message, .. } => {
+                f.write_str(message)
+            }
+            Error::Operation(e) => write!(f, "{e}"),
+            Error::MissingRequiredField { message, field } => {
+                write!(f, "required field `{field}` of `{message}` is not set")
+            }
+            Error::Config(m) | Error::Usage(m) => f.write_str(m),
+        }
+    }
+}
+
+impl std::error::Error for Error {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Error::Credentials { source, .. } | Error::Endpoint { source, .. } => source
+                .as_deref()
+                .map(|e| e as &(dyn std::error::Error + 'static)),
+            _ => None,
+        }
+    }
 }
 
 impl Error {
@@ -475,6 +495,12 @@ mod tests {
         let e = Error::credentials(std::io::Error::other("boom"));
         assert!(e.to_string().contains("boom"));
         assert_eq!(e.source().unwrap().to_string(), "boom");
+        assert!(
+            e.source()
+                .unwrap()
+                .downcast_ref::<std::io::Error>()
+                .is_some()
+        );
     }
 
     #[test]
