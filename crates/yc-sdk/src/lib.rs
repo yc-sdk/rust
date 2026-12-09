@@ -16,6 +16,7 @@ mod credentials;
 mod endpoints;
 mod error;
 mod operations;
+mod paging;
 mod retry;
 mod sdk;
 mod single_flight;

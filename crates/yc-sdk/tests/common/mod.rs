@@ -445,3 +445,39 @@ pub fn uuid_v4(s: &str) {
         && matches!(b[19], b'8' | b'9' | b'a' | b'b' | b'A' | b'B');
     assert!(ok, "not a UUID v4: {s}");
 }
+
+pub const LIST: &str = "/yandex.cloud.test.v1.TestService/List";
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct ListReq {
+    #[prost(int64, tag = "1")]
+    pub page_size: i64,
+    #[prost(string, tag = "2")]
+    pub page_token: String,
+    #[prost(string, tag = "3")]
+    pub filter: String,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct Item {
+    #[prost(string, tag = "1")]
+    pub id: String,
+    #[prost(string, tag = "2")]
+    pub name: String,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct ListRes {
+    #[prost(message, repeated, tag = "1")]
+    pub items: Vec<Item>,
+    #[prost(string, tag = "2")]
+    pub next_page_token: String,
+}
+
+pub fn paging() -> yc_sdk::__private::Paging<ListReq, ListRes, Item> {
+    yc_sdk::__private::Paging {
+        set_page_token: |r, t| r.page_token = t,
+        split: |r| (r.next_page_token, r.items),
+        validate: None,
+    }
+}

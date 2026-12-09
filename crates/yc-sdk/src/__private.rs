@@ -1,8 +1,5 @@
 //! Interface between generated clients and the core. Not a public API: it changes together with
 //! the generator (`tools/codegen`).
-//!
-//! `Client::new`, `unary` and the three streaming calls are implemented so far; the other methods
-//! are stubs.
 
 use std::pin::Pin;
 use std::time::Duration;
@@ -10,6 +7,7 @@ use std::time::Duration;
 use crate::call::{self, Route};
 use crate::error::{CallInfo, api_internal};
 use crate::operations::OPERATION_SERVICE;
+use crate::paging;
 use crate::{BoxStream, Error, Operation, Result, Sdk, Stream};
 
 /// A connection to one gRPC service.
@@ -22,7 +20,7 @@ pub struct Client {
 }
 
 /// Per-call options set on a builder.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct CallOptions {
     pub timeout: Option<Duration>,
     pub headers: Vec<(String, String)>,
@@ -132,51 +130,51 @@ impl Client {
 
     pub fn pages<Req, Res, Item>(
         &self,
-        _path: &'static str,
-        _req: Req,
-        _o: CallOptions,
-        _p: Paging<Req, Res, Item>,
+        path: &'static str,
+        req: Req,
+        o: CallOptions,
+        p: Paging<Req, Res, Item>,
     ) -> BoxStream<Res>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
         Item: Send + 'static,
     {
-        todo!("subproject 3")
+        paging::pages(self.clone(), path, req, o, p)
     }
 
     pub fn items<Req, Res, Item>(
         &self,
-        _path: &'static str,
-        _req: Req,
-        _o: CallOptions,
-        _p: Paging<Req, Res, Item>,
+        path: &'static str,
+        req: Req,
+        o: CallOptions,
+        p: Paging<Req, Res, Item>,
     ) -> BoxStream<Item>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
         Item: Send + 'static,
     {
-        todo!("subproject 3")
+        paging::items(self.clone(), path, req, o, p)
     }
 
     #[allow(clippy::too_many_arguments)]
     pub async fn resolve_id<Req, Res, Item>(
         &self,
-        _path: &'static str,
-        _req: Req,
-        _name: String,
-        _o: CallOptions,
-        _p: Paging<Req, Res, Item>,
-        _set_filter: fn(&mut Req, String),
-        _id_name: fn(&Item) -> (&str, &str),
+        path: &'static str,
+        req: Req,
+        name: String,
+        o: CallOptions,
+        p: Paging<Req, Res, Item>,
+        set_filter: fn(&mut Req, String),
+        id_name: fn(&Item) -> (&str, &str),
     ) -> Result<String>
     where
         Req: prost::Message + Send + 'static,
         Res: prost::Message + Default + Send + 'static,
         Item: Send + 'static,
     {
-        todo!("subproject 3")
+        paging::resolve_id(self, path, req, name, o, p, set_filter, id_name).await
     }
 }
 
