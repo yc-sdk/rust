@@ -194,12 +194,12 @@ impl Fake {
     /// An `Sdk` that trusts the fake's CA and sends everything to it.
     pub fn sdk(&self) -> SdkBuilder {
         self.sdk_no_overrides()
-            .discovery_url(&self.addr)
             .endpoint_override("yandex", &self.addr)
     }
 
     pub fn sdk_no_overrides(&self) -> SdkBuilder {
         yc_sdk::Sdk::builder()
+            .discovery_url(&self.addr)
             .credentials(iam_token("test-token"))
             .tls(TlsConfig {
                 root_certs: Some(fixture("ca.pem")),

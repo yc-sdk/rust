@@ -62,11 +62,7 @@ fn sdk(f: &Fake) -> Sdk {
             ..Default::default()
         },
     );
-    f.sdk_no_overrides()
-        .discovery_url(&f.addr)
-        .retry(r)
-        .build()
-        .unwrap()
+    f.sdk_no_overrides().retry(r).build().unwrap()
 }
 
 async fn create(sdk: &Sdk) -> Result<CreateIamTokenResponse, Error> {
