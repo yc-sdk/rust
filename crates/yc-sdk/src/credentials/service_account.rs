@@ -1,6 +1,10 @@
 //! Service account authorized key: parsing and the PS256 JWT for the IAM token exchange.
 
-use crate::{Error, Result};
+use super::Token;
+use crate::call::{self, Route, internal_options};
+use crate::iam::v1::create_iam_token_request::Identity;
+use crate::iam::v1::{CreateIamTokenRequest, CreateIamTokenResponse};
+use crate::{Error, Result, Sdk};
 use rustls::SignatureScheme;
 use rustls::pki_types::PrivateKeyDer;
 use rustls::pki_types::pem::PemObject;
@@ -8,10 +12,8 @@ use serde::Deserialize;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 11
 const AUDIENCE: &str = "https://iam.api.cloud.yandex.net/iam/v1/tokens";
 
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 11
 pub(crate) struct ServiceAccountKey {
     pub id: String,
     pub service_account_id: String,
@@ -67,7 +69,6 @@ impl ServiceAccountKey {
     }
 
     /// A PS256 JWT for the IAM token exchange, valid for one hour from `now`.
-    #[cfg_attr(not(test), allow(dead_code))] // used from Task 11
     pub fn jwt(&self, now: SystemTime) -> Result<String> {
         let iat = now.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let header = serde_json::json!({"typ": "JWT", "alg": "PS256", "kid": self.id});
@@ -90,8 +91,34 @@ impl ServiceAccountKey {
     }
 }
 
+/// Exchanges the key for an IAM token: a JWT sent to `IamTokenService/Create` without a token.
+pub(crate) async fn exchange(sdk: &Sdk, key: &ServiceAccountKey) -> Result<Token> {
+    let jwt = key.jwt(SystemTime::now())?;
+    let req = CreateIamTokenRequest {
+        identity: Some(Identity::Jwt(jwt)),
+    };
+    let (res, _): (CreateIamTokenResponse, _) = call::unary(
+        sdk,
+        "/yandex.cloud.iam.v1.IamTokenService/Create",
+        &req,
+        internal_options(),
+        Route::Resolve,
+    )
+    .await?;
+    let invalid = |m: &str| Error::Credentials {
+        message: format!("invalid IAM token response: {m}"),
+        source: None,
+    };
+    let expires_at = res
+        .expires_at
+        .ok_or_else(|| invalid("expires_at is missing"))?;
+    Ok(Token {
+        value: res.iam_token,
+        expires_at: SystemTime::try_from(expires_at).map_err(|_| invalid("bad expires_at"))?,
+    })
+}
+
 /// RFC 4648 section 5, without padding.
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 11
 pub(crate) fn base64url(bytes: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);

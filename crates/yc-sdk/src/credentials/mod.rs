@@ -146,26 +146,79 @@ impl TokenCache {
 
 /// How a cached source gets a new token.
 pub(crate) enum Refresh {
-    #[allow(dead_code)] // read from Task 11
     ServiceAccount(Arc<ServiceAccountKey>),
     Metadata(MetadataUrl),
 }
 
-/// The default-credentials chain (Task 11).
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 11
-pub(crate) struct DefaultChain;
+type EnvFn = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+
+/// The default-credentials chain: the first source that works is pinned for the life of the `Sdk`.
+pub(crate) struct DefaultChain {
+    env: EnvFn,
+    metadata: MetadataUrl,
+    pinned: tokio::sync::OnceCell<TokenSource>,
+}
+
+impl DefaultChain {
+    pub fn from_env() -> DefaultChain {
+        DefaultChain::new(
+            |k| std::env::var(k).ok(),
+            MetadataUrl::parse(metadata::DEFAULT_METADATA_URL)
+                .expect("the default metadata URL is valid"),
+        )
+    }
+
+    pub(crate) fn new(
+        env: impl Fn(&str) -> Option<String> + Send + Sync + 'static,
+        metadata: MetadataUrl,
+    ) -> DefaultChain {
+        DefaultChain {
+            env: Arc::new(env),
+            metadata,
+            pinned: tokio::sync::OnceCell::new(),
+        }
+    }
+
+    /// Env token, then key file (both by valid configuration), then the metadata service
+    /// (only after it has returned a token).
+    pub(crate) async fn pick(&self, sdk: &Sdk) -> Result<TokenSource> {
+        let var = |k: &str| self.env.as_ref()(k).filter(|v| !v.is_empty());
+        let mut reasons = Vec::new();
+        match var("YC_IAM_TOKEN") {
+            Some(t) => return Ok(TokenSource::Static(t)),
+            None => reasons.push("YC_IAM_TOKEN is not set".to_string()),
+        }
+        match var("YC_SERVICE_ACCOUNT_KEY_FILE") {
+            Some(path) => match service_account_key_file(&path) {
+                Ok(c) => return Ok(TokenSource::new(&c)),
+                Err(e) => reasons.push(format!("YC_SERVICE_ACCOUNT_KEY_FILE is invalid: {e}")),
+            },
+            None => reasons.push("YC_SERVICE_ACCOUNT_KEY_FILE is not set".to_string()),
+        }
+        let md = TokenSource::new(&Credentials(Kind::Metadata(self.metadata.clone())));
+        match md.token(sdk).await {
+            Ok(_) => return Ok(md),
+            Err(e) => reasons.push(e.to_string()),
+        }
+        Err(Error::Credentials {
+            message: format!("no credentials found: {}", reasons.join("; ")),
+            source: None,
+        })
+    }
+
+    pub async fn token(&self, sdk: &Sdk) -> Result<String> {
+        let src = self.pinned.get_or_try_init(|| self.pick(sdk)).await?;
+        Box::pin(src.token(sdk)).await
+    }
+}
 
 /// Token state of one `Credentials` inside an `Sdk`.
 // One value per credentials in an `Sdk`: the size difference does not matter.
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum TokenSource {
     Static(String),
-    Cached {
-        refresh: Refresh,
-        cache: TokenCache,
-    },
+    Cached { refresh: Refresh, cache: TokenCache },
     Custom(Arc<dyn DynProvider>),
-    #[allow(dead_code)] // read from Task 11
     Default(Box<DefaultChain>),
 }
 
@@ -199,11 +252,11 @@ impl TokenSource {
             Kind::ServiceAccountKey(k) => cached(Refresh::ServiceAccount(k.clone())),
             Kind::Metadata(u) => cached(Refresh::Metadata(u.clone())),
             Kind::Custom(p) => TokenSource::Custom(p.clone()),
-            Kind::Default => TokenSource::Default(Box::new(DefaultChain)),
+            Kind::Default => TokenSource::Default(Box::new(DefaultChain::from_env())),
         }
     }
 
-    pub async fn token(&self, _sdk: &Sdk) -> Result<String> {
+    pub async fn token(&self, sdk: &Sdk) -> Result<String> {
         match self {
             TokenSource::Static(t) => Ok(t.clone()),
             TokenSource::Cached { refresh, cache } => {
@@ -211,13 +264,15 @@ impl TokenSource {
                     .get(|| async {
                         match refresh {
                             Refresh::Metadata(url) => metadata::fetch(url).await,
-                            Refresh::ServiceAccount(_) => todo!("Task 11"),
+                            Refresh::ServiceAccount(k) => {
+                                Box::pin(service_account::exchange(sdk, k)).await
+                            }
                         }
                     })
                     .await
             }
             TokenSource::Custom(p) => p.get_token().await.map_err(Error::into_credentials),
-            TokenSource::Default(_) => todo!("Task 11"),
+            TokenSource::Default(chain) => Box::pin(chain.token(sdk)).await,
         }
     }
 }
@@ -505,6 +560,113 @@ mod tests {
         let e = src.token(&sdk).await.unwrap_err();
         assert!(matches!(&e, Error::Credentials { message, .. } if message == "own"));
         assert_eq!(format!("{src:?}"), "Custom");
+    }
+
+    // ---- default chain ----
+    use super::metadata::test_support::{Fake, Resp};
+    use std::collections::HashMap;
+
+    const KEY_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/sa/sa-key.json");
+    const MD_OK: &str = r#"{"access_token":"m1","expires_in":3600,"token_type":"Bearer"}"#;
+    type Env = Arc<Mutex<HashMap<String, String>>>;
+
+    fn env(vars: &[(&str, &str)]) -> Env {
+        Arc::new(Mutex::new(
+            vars.iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        ))
+    }
+
+    fn chain(e: &Env, md: &Fake) -> DefaultChain {
+        let e = e.clone();
+        DefaultChain::new(
+            move |k| e.lock().unwrap().get(k).cloned(),
+            MetadataUrl::parse(&md.url("/t")).unwrap(),
+        )
+    }
+
+    fn test_sdk() -> Sdk {
+        Sdk::builder().credentials(iam_token("x")).build().unwrap()
+    }
+
+    #[tokio::test]
+    async fn env_token_wins() {
+        let md = Fake::start(vec![]).await;
+        let e = env(&[
+            ("YC_IAM_TOKEN", "e1"),
+            ("YC_SERVICE_ACCOUNT_KEY_FILE", KEY_FILE),
+        ]);
+        let src = chain(&e, &md).pick(&test_sdk()).await.unwrap();
+        assert!(matches!(&src, TokenSource::Static(t) if t == "e1"));
+        assert_eq!(md.count(), 0);
+    }
+
+    #[tokio::test]
+    async fn key_file_is_second() {
+        let md = Fake::start(vec![]).await;
+        let e = env(&[("YC_SERVICE_ACCOUNT_KEY_FILE", KEY_FILE)]);
+        let src = chain(&e, &md).pick(&test_sdk()).await.unwrap();
+        assert!(matches!(
+            src,
+            TokenSource::Cached {
+                refresh: Refresh::ServiceAccount(_),
+                ..
+            }
+        ));
+        assert_eq!(md.count(), 0);
+    }
+
+    #[tokio::test]
+    async fn invalid_key_file_falls_through() {
+        let md = Fake::start(vec![Resp::Http(200, MD_OK)]).await;
+        let e = env(&[("YC_SERVICE_ACCOUNT_KEY_FILE", "/nonexistent")]);
+        let src = chain(&e, &md).pick(&test_sdk()).await.unwrap();
+        assert!(matches!(
+            src,
+            TokenSource::Cached {
+                refresh: Refresh::Metadata(_),
+                ..
+            }
+        ));
+    }
+
+    #[tokio::test]
+    async fn all_failed_lists_reasons() {
+        let md = Fake::start(vec![Resp::Http(404, "no")]).await;
+        let e = env(&[]);
+        let err = chain(&e, &md).pick(&test_sdk()).await.err().unwrap();
+        assert!(matches!(err, Error::Credentials { .. }));
+        let m = err.to_string();
+        for want in [
+            "no credentials found: ",
+            "YC_IAM_TOKEN is not set",
+            "YC_SERVICE_ACCOUNT_KEY_FILE is not set",
+            "metadata service:",
+        ] {
+            assert!(m.contains(want), "{m}");
+        }
+    }
+
+    #[tokio::test]
+    async fn source_is_pinned() {
+        let md = Fake::start(vec![]).await;
+        let e = env(&[("YC_IAM_TOKEN", "e1")]);
+        let c = chain(&e, &md);
+        let sdk = test_sdk();
+        assert_eq!(c.token(&sdk).await.unwrap(), "e1");
+        e.lock().unwrap().insert("YC_IAM_TOKEN".into(), "e2".into());
+        assert_eq!(c.token(&sdk).await.unwrap(), "e1");
+    }
+
+    #[tokio::test]
+    async fn failure_is_retried_next_call() {
+        let md = Fake::start(vec![Resp::Http(404, "no"), Resp::Http(200, MD_OK)]).await;
+        let e = env(&[]);
+        let c = chain(&e, &md);
+        let sdk = test_sdk();
+        assert!(c.token(&sdk).await.is_err());
+        assert_eq!(c.token(&sdk).await.unwrap(), "m1");
     }
 
     #[tokio::test]

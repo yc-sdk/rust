@@ -141,9 +141,13 @@ async fn attempt_once(url: &MetadataUrl) -> std::result::Result<Token, Failure> 
     }
     let r: TokenResponse = serde_json::from_slice(&body)
         .map_err(|e| Failure::Fatal(format!("invalid token response: {e}")))?;
+    // `expires_in` comes from a user-configurable server: no panic on overflow.
+    let expires_at = SystemTime::now()
+        .checked_add(Duration::from_secs(r.expires_in))
+        .ok_or_else(|| Failure::Fatal("invalid token response: expires_in is too large".into()))?;
     Ok(Token {
         value: r.access_token,
-        expires_at: SystemTime::now() + Duration::from_secs(r.expires_in),
+        expires_at,
     })
 }
 
@@ -344,5 +348,17 @@ mod tests {
             );
             assert_eq!(f.count(), 1);
         }
+    }
+
+    #[tokio::test]
+    async fn huge_expires_in_is_error_without_panic() {
+        let body = r#"{"access_token":"m1","expires_in":18446744073709551615}"#;
+        let f = Fake::start(vec![Resp::Http(200, body)]).await;
+        assert!(
+            fetch(&MetadataUrl::parse(&f.url("/t")).unwrap())
+                .await
+                .is_err()
+        );
+        assert_eq!(f.count(), 1);
     }
 }
