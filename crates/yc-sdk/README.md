@@ -15,17 +15,20 @@ Pass any of these to `Sdk::builder().credentials(...)`; the default is `default_
 - `service_account_key(json)` and `service_account_key_file(path)`: an authorized key of a service
   account; the SDK exchanges it for an IAM token and caches the token.
 - `metadata_service()` and `metadata_service_at(url)`: the instance metadata service.
-- `default_credentials()`: the chain `YC_IAM_TOKEN`, `YC_SERVICE_ACCOUNT_KEY_FILE`, metadata service.
+- `default_credentials()`: the chain `YC_IAM_TOKEN`, `YC_SERVICE_ACCOUNT_KEY_FILE`, metadata service; the first source that
+  works is pinned for the life of the `Sdk`.
 
 To get tokens from elsewhere, implement the `CredentialsProvider` trait; the SDK does not cache
 tokens of a custom provider.
 
-## One `Sdk` per process
+## One `Sdk` per tokio runtime
 
-Create one `Sdk` and clone it: a clone is cheap (`Arc` inside). The `Sdk` owns the state that
+Create one `Sdk` per tokio runtime and clone it: a clone is cheap (`Arc` inside). The `Sdk` owns the state that
 clients share: the cache of gRPC channels (one per address), the cache of endpoint discovery and
 the cached IAM token. Several `Sdk` values mean several connections, repeated discovery requests
-and repeated token exchanges. The SDK starts no background tasks; dropping the last copy releases
+and repeated token exchanges. The SDK has no timers or background refresh. Each gRPC channel has
+a tonic connection task that lives on the runtime where the channel was first used, as long as the
+`Sdk` lives, and a cached channel does not survive that runtime. Dropping the last copy releases
 everything.
 
 ## Endpoints
