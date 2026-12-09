@@ -6,6 +6,7 @@ pub mod input;
 pub mod layout;
 pub mod model;
 pub mod names;
+pub mod scaffold;
 #[cfg(test)]
 mod testing;
 pub mod types;
