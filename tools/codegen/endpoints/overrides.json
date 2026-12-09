@@ -28,6 +28,7 @@
     "yandex.cloud.datasphere.v2.DockerImageV2Service": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.devtools.ycvc": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.loadtesting": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.logging.v1.LogIngestionService": "ingester.logging.yandexcloud.net: TCP timeout from some networks (2026-12-09)",
     "yandex.cloud.logging.v1.LogReadingService": "reader.logging.yandexcloud.net: TCP timeout from some networks (2026-12-06)",
     "yandex.cloud.mdb.elasticsearch": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.mdb.mysql.v1alpha": "UNIMPLEMENTED at every known address (2026-12-06)",
