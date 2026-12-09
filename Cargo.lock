@@ -1049,7 +1049,9 @@ dependencies = [
  "prost",
  "prost-types",
  "thiserror",
+ "tokio",
  "tonic",
+ "tracing",
 ]
 
 [[package]]

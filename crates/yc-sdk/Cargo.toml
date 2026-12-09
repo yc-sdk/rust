@@ -14,4 +14,9 @@ futures-core = "0.3"
 prost.workspace = true
 prost-types.workspace = true
 thiserror = "2"
+tokio = { version = "1", features = ["time"] }
 tonic = { version = "0.14", default-features = false, features = ["channel", "tls-ring", "tls-webpki-roots"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

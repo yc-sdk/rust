@@ -11,12 +11,16 @@ extern crate self as yc_sdk;
 #[doc(hidden)]
 pub mod __private;
 mod error;
+// used from Task 7 (Policies::new), Tasks 8-9 (Policies::get, Budget, run)
+#[cfg_attr(not(test), allow(dead_code))]
+mod retry;
 
 use std::marker::PhantomData;
 use std::pin::Pin;
 
 pub use error::{ApiError, Code, Error, ErrorDetail, OperationError, Result};
 pub use futures_core::Stream;
+pub use retry::{MethodRetry, RetryConfig, Throttling};
 
 /// A boxed stream of results: what streaming calls, `items()` and `pages()` return.
 ///
