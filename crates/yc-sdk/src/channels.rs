@@ -19,8 +19,6 @@ const DISCOVERY_CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 #[derive(Clone)]
 pub(crate) struct Entry {
     pub channel: Channel,
-    // used from Task 9
-    #[allow(dead_code)]
     pub budget: Arc<Budget>,
     max_decoding: Option<usize>,
     max_encoding: Option<usize>,

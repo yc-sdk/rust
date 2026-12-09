@@ -15,8 +15,6 @@ mod channels;
 mod credentials;
 mod endpoints;
 mod error;
-// used from Task 9 (Policies::get, run)
-#[cfg_attr(not(test), allow(dead_code))]
 mod retry;
 mod sdk;
 mod single_flight;

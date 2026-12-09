@@ -57,7 +57,6 @@ pub struct Sdk(pub(crate) Arc<Inner>);
 pub(crate) struct Inner {
     /// Lower-case, validated keys.
     pub headers: MetadataMap,
-    #[allow(dead_code)] // used from Task 9
     pub retry: Policies,
     // used from Task 9+
     #[allow(dead_code)]

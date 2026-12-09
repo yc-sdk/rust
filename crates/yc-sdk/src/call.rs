@@ -2,12 +2,14 @@
 
 use http::uri::PathAndQuery;
 use prost::bytes::{Buf, BufMut, Bytes};
+use tokio::time::Instant;
 use tonic::codec::{Codec, DecodeBuf, Decoder, EncodeBuf, Encoder};
 use tonic::metadata::{Ascii, MetadataKey, MetadataMap, MetadataValue};
 use tonic::{Request, Status};
 
 use crate::__private::CallOptions;
-use crate::error::{CallInfo, api_error, api_internal};
+use crate::error::{CallInfo, api_deadline, api_error, api_internal};
+use crate::retry;
 use crate::{Code, Error, INTERNAL_TIMEOUT, Result, Sdk};
 
 /// Passes message bytes through as they are, both ways.
@@ -127,9 +129,20 @@ pub(crate) fn build_metadata(
     Ok(m)
 }
 
+/// A transport failure after the handshake (e.g. the server rejects the client certificate once
+/// TLS 1.3 is up) reaches tonic as `Unknown` with a source error; a status sent by a server has
+/// none. gRPC maps such failures to `Unavailable`.
+fn normalize(s: Status) -> Status {
+    if s.code() == Code::Unknown && std::error::Error::source(&s).is_some() {
+        Status::new(Code::Unavailable, s.message())
+    } else {
+        s
+    }
+}
+
 /// Sends one unary call with an already encoded body; returns the raw response.
 ///
-/// One attempt: the deadline and retries come later.
+/// The deadline covers everything: resolving, the token, every attempt and the pauses between.
 pub(crate) async fn unary_raw(
     sdk: &Sdk,
     path: &'static str,
@@ -138,6 +151,7 @@ pub(crate) async fn unary_raw(
     route: Route<'_>,
 ) -> Result<(Bytes, CallInfo)> {
     let inner = &sdk.0;
+    let deadline = o.timeout.map(|t| Instant::now() + t);
     let mut metadata = build_metadata(&inner.headers, &o, true)?;
     // Known before anything can fail, so that every later error carries it.
     let request_id = metadata
@@ -150,6 +164,27 @@ pub(crate) async fn unary_raw(
         endpoint: String::new(),
         request_id,
     };
+    let work = attempts(sdk, path, body, route, &mut metadata, deadline, &mut info);
+    let res = match deadline {
+        Some(d) => tokio::time::timeout_at(d, work).await,
+        None => Ok(work.await),
+    };
+    match res {
+        Ok(r) => r.map(|bytes| (bytes, info)),
+        Err(_) => Err(api_deadline(&info)),
+    }
+}
+
+async fn attempts(
+    sdk: &Sdk,
+    path: &'static str,
+    body: Bytes,
+    route: Route<'_>,
+    metadata: &mut MetadataMap,
+    deadline: Option<Instant>,
+    info: &mut CallInfo,
+) -> Result<Bytes> {
+    let inner = &sdk.0;
     let (address, discovery) = match route {
         Route::Resolve => (inner.resolver.resolve(sdk, path).await?, false),
         Route::Direct { address, discovery } => (address.to_owned(), discovery),
@@ -166,31 +201,33 @@ pub(crate) async fn unary_raw(
         metadata.insert("authorization", v);
     }
     let entry = inner.channels.get(&info.endpoint, discovery)?;
-    let mut grpc = entry.grpc();
-    let status = |s: Status| {
-        // A transport failure after the handshake (e.g. the server rejects the client
-        // certificate once TLS 1.3 is up) reaches tonic as `Unknown` with a source error;
-        // a status sent by a server has none. gRPC maps such failures to `Unavailable`.
-        let s = if s.code() == Code::Unknown && std::error::Error::source(&s).is_some() {
-            Status::new(Code::Unavailable, s.message())
-        } else {
-            s
-        };
-        api_error(&s, &info, None)
+    let grpc = entry.grpc();
+    let attempt = || {
+        let mut grpc = grpc.clone();
+        let mut req = Request::new(body.clone());
+        *req.metadata_mut() = metadata.clone();
+        if let Some(d) = deadline {
+            req.set_timeout(d.saturating_duration_since(Instant::now()));
+        }
+        async move {
+            grpc.ready().await.map_err(|e| {
+                Status::new(Code::Unavailable, format!("channel is not ready: {e}"))
+            })?;
+            grpc.unary(req, PathAndQuery::from_static(path), BytesCodec)
+                .await
+                .map(|r| r.into_inner())
+                .map_err(|s| match deadline {
+                    // tonic reports its own timeout as `Cancelled`.
+                    Some(d) if s.code() == Code::Cancelled && Instant::now() >= d => {
+                        Status::new(Code::DeadlineExceeded, "deadline exceeded")
+                    }
+                    _ => normalize(s),
+                })
+        }
     };
-    grpc.ready().await.map_err(|e| {
-        status(Status::new(
-            Code::Unavailable,
-            format!("channel is not ready: {e}"),
-        ))
-    })?;
-    let mut req = Request::new(body);
-    *req.metadata_mut() = metadata;
-    let res = grpc
-        .unary(req, PathAndQuery::from_static(path), BytesCodec)
+    retry::run(inner.retry.get(path), &entry.budget, attempt)
         .await
-        .map_err(status)?;
-    Ok((res.into_inner(), info))
+        .map_err(|s| api_error(&s, info, None))
 }
 
 pub(crate) fn decode<Res: prost::Message + Default>(bytes: Bytes, info: &CallInfo) -> Result<Res> {
@@ -287,6 +324,16 @@ mod tests {
         assert_eq!(get(&m, "idempotency-key"), Some("h"));
         let m = build_metadata(&MetadataMap::new(), &opts(&[]), false).unwrap();
         assert!(m.get("idempotency-key").is_none());
+    }
+
+    #[test]
+    fn transport_unknown_becomes_unavailable() {
+        let sent = normalize(Status::new(Code::Unknown, "server says"));
+        assert_eq!(sent.code(), Code::Unknown);
+        let io = normalize(Status::from_error(Box::new(std::io::Error::other("x"))));
+        assert_eq!(io.code(), Code::Unavailable);
+        let other = normalize(Status::new(Code::Internal, "i"));
+        assert_eq!(other.code(), Code::Internal);
     }
 
     #[test]

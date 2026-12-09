@@ -264,7 +264,6 @@ pub(crate) fn api_internal(info: &CallInfo, message: impl Into<String>) -> Error
     api(Code::Internal, message.into(), info)
 }
 
-#[cfg_attr(not(test), allow(dead_code))] // used from Task 9
 pub(crate) fn api_deadline(info: &CallInfo) -> Error {
     api(Code::DeadlineExceeded, "deadline exceeded".into(), info)
 }
