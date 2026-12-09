@@ -19,6 +19,7 @@ use crate::probe::{BytesCodec, DELAYS, Prober, TIMEOUT, Transport, gate};
 
 pub const GO_MAP_URL: &str = "https://raw.githubusercontent.com/yandex-cloud/go-sdk/v2/services/endpoints/dynamic_endpoints.go";
 pub const DISCOVERY_URL: &str = "api.cloud.yandex.net:443";
+/// Deadline for `List` and for the go-map download.
 const LIST_DEADLINE: Duration = Duration::from_secs(30);
 const LIST_PATH: &str = "/yandex.cloud.endpoint.ApiEndpointService/List";
 const LIST_RESPONSE: &str = "yandex.cloud.endpoint.ListApiEndpointsResponse";
@@ -29,6 +30,14 @@ pub fn decode_list(pool: &DescriptorPool, body: &[u8]) -> Result<BTreeMap<String
         .get_message_by_name(LIST_RESPONSE)
         .ok_or_else(|| format!("{LIST_RESPONSE} is not in the pool"))?;
     let msg = DynamicMessage::decode(desc, body).map_err(|e| format!("List response: {e}"))?;
+    // The request is empty by spec (page_size/page_token are deprecated); a next page would be lost.
+    if let Some(t) = msg
+        .get_field_by_name("next_page_token")
+        .and_then(|v| v.as_str().map(str::to_string))
+        && !t.is_empty()
+    {
+        return Err("List response: next_page_token is set, the list is paginated".to_string());
+    }
     let mut out = BTreeMap::new();
     if let Some(list) = msg.get_field_by_name("endpoints").and_then(|v| match &*v {
         Value::List(l) => Some(l.clone()),
@@ -80,7 +89,12 @@ pub fn harvest(root: &Path) -> Result<bool, String> {
     // ureq without `aws-lc` has no provider of its own; tonic's TLS uses ring as well.
     #[allow(deprecated)] // rustls offers no non-deprecated ring-only provider
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let source = ureq::get(GO_MAP_URL)
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(LIST_DEADLINE))
+        .build()
+        .into();
+    let source = agent
+        .get(GO_MAP_URL)
         .call()
         .map_err(|e| format!("{GO_MAP_URL}: {e}"))?
         .body_mut()
@@ -148,6 +162,15 @@ mod tests {
         let m = decode_list(&pool, &resp.encode_to_vec()).unwrap();
         assert_eq!(m["iam"], "iam.api.cloud.yandex.net:443");
         assert_eq!(m.len(), 2);
+    }
+
+    #[test]
+    fn decode_list_rejects_next_page_token() {
+        let pool = pool();
+        let mut resp = DynamicMessage::new(pool.get_message_by_name(LIST_RESPONSE).unwrap());
+        resp.set_field_by_name("next_page_token", Value::String("more".into()));
+        let err = decode_list(&pool, &resp.encode_to_vec()).unwrap_err();
+        assert!(err.contains("next_page_token"), "{err}");
     }
 
     #[test]
