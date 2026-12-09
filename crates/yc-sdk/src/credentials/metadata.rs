@@ -140,7 +140,15 @@ async fn attempt_once(url: &MetadataUrl) -> std::result::Result<Token, Failure> 
         return Err(Failure::Fatal(format!("HTTP status {status}")));
     }
     let r: TokenResponse = serde_json::from_slice(&body)
-        .map_err(|e| Failure::Fatal(format!("invalid token response: {e}")))?;
+        .map_err(|e| {
+        // Not `{e}`: serde repeats a string value in full, and that could be the token.
+        Failure::Fatal(format!(
+            "invalid token response ({:?} error at line {}, column {})",
+            e.classify(),
+            e.line(),
+            e.column()
+        ))
+    })?;
     // `expires_in` comes from a user-configurable server: no panic on overflow.
     let expires_at = SystemTime::now()
         .checked_add(Duration::from_secs(r.expires_in))
@@ -347,6 +355,17 @@ mod tests {
                     .is_err()
             );
             assert_eq!(f.count(), 1);
+        }
+    }
+
+    #[tokio::test]
+    async fn bare_string_token_does_not_leak() {
+        let f = Fake::start(vec![Resp::Http(200, r#""s3cret-token-value""#)]).await;
+        let e = fetch(&MetadataUrl::parse(&f.url("/t")).unwrap())
+            .await
+            .unwrap_err();
+        for text in [format!("{e}"), format!("{e:?}")] {
+            assert!(!text.contains("s3cret"), "{text}");
         }
     }
 

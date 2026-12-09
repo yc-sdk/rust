@@ -43,7 +43,19 @@ fn invalid(
 impl ServiceAccountKey {
     pub fn parse(json: &[u8]) -> Result<ServiceAccountKey> {
         let raw: RawKey = serde_json::from_slice(json)
-            .map_err(|e| invalid(format!("not valid JSON: {e}"), Some(Arc::new(e))))?;
+            .map_err(|e| {
+            // Neither `{e}` nor a `source`: serde repeats the whole offending string value, and a
+            // double-encoded key file would put the PEM into the message.
+            invalid(
+                format!(
+                    "not valid JSON ({:?} error at line {}, column {})",
+                    e.classify(),
+                    e.line(),
+                    e.column()
+                ),
+                None,
+            )
+        })?;
         for (name, value) in [
             ("id", &raw.id),
             ("service_account_id", &raw.service_account_id),
@@ -204,20 +216,20 @@ mod tests {
     #[test]
     fn rejects_bad_keys() {
         let cases: Vec<(Vec<u8>, &str)> = vec![
-            (b"not json".to_vec(), ""),
+            (b"not json".to_vec(), "not valid JSON"),
             (
                 json!({"id": "", "service_account_id": "s", "private_key": PKCS1})
                     .to_string()
                     .into_bytes(),
-                "",
+                "field `id` is empty",
             ),
             (
                 json!({"id": "i", "private_key": PKCS1})
                     .to_string()
                     .into_bytes(),
-                "",
+                "field `service_account_id`",
             ),
-            (key_json("garbage"), ""),
+            (key_json("garbage"), "cannot parse private_key"),
             (key_json(EC), "not an RSA key"),
         ];
         for (input, text) in cases {
@@ -225,8 +237,18 @@ mod tests {
             assert!(matches!(err, Error::Credentials { .. }), "{err:?}");
             assert!(err.to_string().contains(text), "{err}");
         }
-        let err = ServiceAccountKey::parse(b"not json").err().unwrap();
-        assert!(std::error::Error::source(&err).is_some());
+    }
+
+    #[test]
+    fn double_encoded_key_does_not_leak() {
+        let inner = String::from_utf8(KEY_JSON.to_vec()).unwrap();
+        assert!(inner.contains("BEGIN"));
+        let double = serde_json::to_vec(&inner).unwrap();
+        let err = ServiceAccountKey::parse(&double).err().unwrap();
+        assert!(matches!(err, Error::Credentials { .. }));
+        for text in [format!("{err}"), format!("{err:?}")] {
+            assert!(!text.contains("BEGIN"), "{text}");
+        }
     }
 
     #[test]
