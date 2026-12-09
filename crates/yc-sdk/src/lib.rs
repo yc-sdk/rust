@@ -15,7 +15,7 @@ mod error;
 use std::marker::PhantomData;
 use std::pin::Pin;
 
-pub use error::{Error, Result};
+pub use error::{ApiError, Code, Error, ErrorDetail, OperationError, Result};
 pub use futures_core::Stream;
 
 /// A boxed stream of results: what streaming calls, `items()` and `pages()` return.

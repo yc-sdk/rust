@@ -13,3 +13,5 @@ include = ["src/**", "README.md", "LICENSE", "LICENSE-APACHE", "NOTICE"]
 futures-core = "0.3"
 prost.workspace = true
 prost-types.workspace = true
+thiserror = "2"
+tonic = { version = "0.14", default-features = false, features = ["channel", "tls-ring", "tls-webpki-roots"] }
