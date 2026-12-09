@@ -82,10 +82,12 @@ pub fn harvest(root: &Path) -> Result<bool, String> {
     let services = services(&pool)?;
     let dir = root.join("tools/codegen/endpoints");
     let overrides_path = dir.join("overrides.json");
+    let overrides_file = "tools/codegen/endpoints/overrides.json";
     let overrides = parse_overrides(
-        &fs::read_to_string(&overrides_path).map_err(|e| format!("overrides.json: {e}"))?,
+        &fs::read_to_string(&overrides_path).map_err(|e| format!("{overrides_file}: {e}"))?,
         &method_names(&services),
-    )?;
+    )
+    .map_err(|e| format!("{overrides_file}: {e}"))?;
     // ureq without `aws-lc` has no provider of its own; tonic's TLS uses ring as well.
     #[allow(deprecated)] // rustls offers no non-deprecated ring-only provider
     let _ = rustls::crypto::ring::default_provider().install_default();

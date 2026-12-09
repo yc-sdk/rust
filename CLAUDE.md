@@ -37,10 +37,14 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - `cargo test`: unit, integration and doc tests of the whole workspace
 - `cargo +1.98 check --all-targets`: MSRV check (`rustup toolchain install 1.98 --profile minimal`)
 - `cargo run -p yc-sdk-codegen`: regenerate `crates/yc-sdk-*/`, `crates/yc-sdk/src/generated/`
-  and `crates/yc-sdk/src/endpoints/data.rs` (from `tools/codegen/endpoints/*.json`) from `cloudapi/` (needs `rustfmt`); CI fails if the committed output differs. It deletes and
-  rewrites those directories (the `yc-sdk-` prefix is reserved for generated crates). Then run any
-  cargo command (e.g. `cargo check`) and commit `Cargo.lock` too, or CI fails at `--locked`
-- `cargo run -p yc-sdk-codegen -- harvest`: refresh `tools/codegen/endpoints/harvested.json` from the network (go-sdk endpoint map, `ApiEndpointService.List`) and run the probe gate; regenerate afterwards
+  and `crates/yc-sdk/src/endpoints/data.rs` from `cloudapi/` and `tools/codegen/endpoints/*.json`
+  (needs `rustfmt`); CI fails if the committed output differs. It deletes and rewrites the
+  directories and overwrites `data.rs` (the `yc-sdk-` prefix is reserved for generated crates).
+  Then run any cargo command (e.g. `cargo check`) and commit `Cargo.lock` too, or CI fails at
+  `--locked`
+- `cargo run -p yc-sdk-codegen -- harvest`: refresh `tools/codegen/endpoints/harvested.json` from
+  the network (go-sdk endpoint map, `ApiEndpointService.List`) and run the probe gate; regenerate
+  afterwards
 
 ## Conventions
 

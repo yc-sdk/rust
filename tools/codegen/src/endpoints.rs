@@ -33,7 +33,7 @@ fn is_id(v: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
-fn is_host_port(v: &str) -> bool {
+pub fn is_host_port(v: &str) -> bool {
     v.rsplit_once(':')
         .is_some_and(|(h, p)| !h.is_empty() && p.parse::<u16>().is_ok())
 }
@@ -41,7 +41,7 @@ fn is_host_port(v: &str) -> bool {
 /// Parses and validates `overrides.json`; `methods` are full `pkg.Service.Method` names.
 pub fn parse_overrides(text: &str, methods: &BTreeSet<String>) -> Result<Overrides, String> {
     let raw: BTreeMap<String, BTreeMap<String, String>> =
-        serde_json::from_str(text).map_err(|e| format!("overrides.json: {e}"))?;
+        serde_json::from_str(text).map_err(|e| e.to_string())?;
     let mut problems = Vec::new();
     for k in raw
         .keys()
@@ -82,14 +82,14 @@ pub fn parse_overrides(text: &str, methods: &BTreeSet<String>) -> Result<Overrid
 }
 
 pub fn parse_harvested(text: &str) -> Result<Harvested, String> {
-    serde_json::from_str(text).map_err(|e| format!("harvest snapshot: {e}"))
+    serde_json::from_str(text).map_err(|e| e.to_string())
 }
 
 /// Extracts `protoreflect.FullName("prefix"): "id"` rules from go-sdk `dynamic_endpoints.go`.
 pub fn parse_go_map(source: &str) -> Result<BTreeMap<String, String>, String> {
     const MARK: &str = "protoreflect.FullName(\"";
     let mut map = BTreeMap::new();
-    for line in source.lines() {
+    for line in source.lines().filter(|l| !l.trim_start().starts_with("//")) {
         let Some((_, rest)) = line.split_once(MARK) else {
             continue;
         };
@@ -297,6 +297,7 @@ mod tests {
 var endpoints = map[protoreflect.FullName]string{
 	protoreflect.FullName("yandex.cloud.compute"):                      "compute",
 	// a comment
+	// protoreflect.FullName("yandex.cloud.dead"): "dead",
 	protoreflect.FullName("yandex.cloud.kms.v1.SymmetricCryptoService"): "kms-crypto", // trailing
 }
 "#;

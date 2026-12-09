@@ -15,7 +15,7 @@ use tonic::codegen::http::uri::PathAndQuery;
 use tonic::transport::{Channel, ClientTlsConfig, Endpoint};
 use tonic::{Code, Request, Status};
 
-use crate::endpoints::{Harvested, Overrides, Resolved, is_unreachable, resolve};
+use crate::endpoints::{Harvested, Overrides, Resolved, is_host_port, is_unreachable, resolve};
 
 /// Probe deadline: longer than the gateway's own 10 s backend timeout, so its `UNAVAILABLE` arrives.
 pub const TIMEOUT: Duration = Duration::from_secs(15);
@@ -167,7 +167,10 @@ pub struct Answer {
 
 /// A status the server sent keeps the response headers in its metadata; client-side errors
 /// (refused connection, DNS, TLS, deadline) have none (spec section 6, verified by the
-/// `origin_tells_server_status_from_connection_error` test).
+/// `origin_tells_server_status_from_connection_error` test). Limit: tonic strips `grpc-status`
+/// and `grpc-message` from the metadata, and HTTP-mapped statuses (a bare 502/503) carry none,
+/// so a server error sent as headers plus a key-less trailers frame, or a bare HTTP 503, reads
+/// as client-side and ends as a retry, then `network`.
 pub fn from_server(status: &Status) -> bool {
     !status.metadata().is_empty()
 }
@@ -202,10 +205,7 @@ impl Prober {
     }
 
     fn build(&self, address: &str) -> Result<Channel, String> {
-        if !address
-            .rsplit_once(':')
-            .is_some_and(|(h, p)| !h.is_empty() && p.parse::<u16>().is_ok())
-        {
+        if !is_host_port(address) {
             return Err(format!("\"{address}\" is not host:port"));
         }
         let scheme = match self.transport {
@@ -615,7 +615,7 @@ service Bidi { rpc Chat(stream M) returns (stream M); }
         let t = std::time::Instant::now();
         assert!(matches!(
             p.probe(&hole, &first_method("t.Unary"), true).await,
-            Probe::Network(_)
+            Probe::Network(m) if m.contains("DEADLINE_EXCEEDED")
         ));
         assert!(t.elapsed() < Duration::from_secs(3));
     }
