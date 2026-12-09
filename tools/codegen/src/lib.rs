@@ -62,10 +62,18 @@ pub fn generate(
     let validated = model::validated(pool, &ext);
     let mut out = BTreeMap::new();
     let mut crates: BTreeMap<String, Vec<Group>> = BTreeMap::new();
+    let mut core_clients: BTreeMap<Loc, Vec<String>> = BTreeMap::new();
     for (loc, files) in &groups {
         let services = model::services(files, &ext, pool)?;
         let refs = features::refs(files, &services);
         let deps = features::deps(loc, &refs, &index)?;
+        if let Some(d) = loc
+            .is_core()
+            .then(|| deps.iter().find(|d| !d.is_core()))
+            .flatten()
+        {
+            return Err(format!("{loc}: core refers to the area crate group {d}"));
+        }
         let mut code = types::generate_group(loc, files, &index)?;
         let impls = validate::emit(files, loc, &index, &ext, &validated)?;
         code += &impls;
@@ -93,6 +101,8 @@ pub fn generate(
         };
         let reexport = !loc.is_core() && groups.contains_key(&twin);
         if reexport {
+            // Groups are visited in `Loc` order, so the core twin is already done.
+            clients.extend(core_clients[&twin].iter().cloned());
             code += &format!("pub use {}::*;\n", twin.rust_path(""));
         }
         let deps = GroupDeps {
@@ -101,6 +111,9 @@ pub fn generate(
             uses_core: !services.is_empty() || !impls.is_empty() || reexport,
             uses_prost_types: features::uses_prost_types(&refs),
         };
+        if loc.is_core() {
+            core_clients.insert(loc.clone(), clients.clone());
+        }
         crates.entry(loc.krate.clone()).or_default().push(Group {
             deps,
             code,
@@ -374,6 +387,7 @@ mod tests {
             "NOTICE",
             "README.md",
             "src/lib.rs",
+            "src/v1/gadget_client.rs",
             "src/v1/mod.rs",
         ]
         .map(|f| format!("crates/yc-sdk-other/{f}"));
@@ -457,6 +471,16 @@ mod tests {
     }
 
     #[test]
+    fn readme_lists_clients_reexported_from_core() {
+        let out = output();
+        let readme = &out["crates/yc-sdk-iam/README.md"];
+        assert!(
+            readme.contains("| `yc_sdk_iam::v1` | `v1` | `IamTokenClient` |\n"),
+            "{readme}"
+        );
+    }
+
+    #[test]
     fn manifests() {
         let out = output();
         let demo = &out["crates/yc-sdk-demo/Cargo.toml"];
@@ -480,8 +504,10 @@ mod tests {
             "{other}"
         );
         assert!(other.contains("yc-sdk-demo = { path = \"../yc-sdk-demo\", version = \"=1.2.3\", default-features = false, optional = true }\n"), "{other}");
+        // The builder of `GadgetService.Reschedule` names `::prost_types::Timestamp` from the
+        // `demo` request, though no proto of `other` does.
         assert!(
-            !other.contains("yc-sdk = ") && !other.contains("prost-types"),
+            other.contains("yc-sdk = {") && other.contains("prost-types.workspace = true\n"),
             "{other}"
         );
         let iam = &out["crates/yc-sdk-iam/Cargo.toml"];
@@ -514,6 +540,25 @@ mod tests {
         let err = generate(&pool, &inputs).unwrap_err();
         assert!(
             err.contains("yandex.cloud.api.Extra") && err.contains("no place"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn core_referring_to_an_area_crate_is_an_error() {
+        let pool = testing::pool_with(&[(
+            "yandex/cloud/operation/bad.proto",
+            "syntax = \"proto3\";\npackage yandex.cloud.operation;\nimport \"yandex/cloud/demo/v1/widget.proto\";\nmessage M { yandex.cloud.demo.v1.Widget w = 1; }\n",
+        )])
+        .unwrap();
+        let inputs = Inputs {
+            version: "1.2.3",
+            license: "",
+            notice: "",
+        };
+        let err = generate(&pool, &inputs).unwrap_err();
+        assert!(
+            err.contains("yc-sdk::operation") && err.contains("yc-sdk-demo::v1"),
             "{err}"
         );
     }

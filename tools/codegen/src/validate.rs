@@ -68,13 +68,13 @@ fn message(
         }
         let ident = to_snake(field.name());
         if ext.is_required(&field) {
-            let missing = if field.is_list()
+            let missing = if field.supports_presence() {
+                format!("self.{ident}.is_none()")
+            } else if field.is_list()
                 || field.is_map()
                 || matches!(field.kind(), Kind::String | Kind::Bytes)
             {
                 format!("self.{ident}.is_empty()")
-            } else if field.supports_presence() {
-                format!("self.{ident}.is_none()")
             } else {
                 match field.kind() {
                     Kind::Bool => format!("!self.{ident}"),
@@ -195,6 +195,39 @@ mod tests {
             "required inside a oneof is ignored"
         );
         assert!(code.contains("impl ::yc_sdk::__private::Validate for widget::Part {\nfn validate(&self) -> ::yc_sdk::Result<()> {"));
+    }
+
+    #[test]
+    fn presence_checks_of_scalar_kinds() {
+        let pool = testing::pool_with(&[(
+            "yandex/cloud/kinds/v1/kinds.proto",
+            "syntax = \"proto3\";\npackage yandex.cloud.kinds.v1;\nimport \"yandex/cloud/validation.proto\";\nmessage K {\n\
+             optional string os = 1 [(yandex.cloud.required) = true];\n\
+             optional bytes ob = 2 [(yandex.cloud.required) = true];\n\
+             bytes b = 3 [(yandex.cloud.required) = true];\n\
+             double d = 4 [(yandex.cloud.required) = true];\n\
+             float f = 5 [(yandex.cloud.required) = true];\n\
+             map<string, string> m = 6 [(yandex.cloud.required) = true];\n\
+             repeated string l = 7 [(yandex.cloud.required) = true];\n}\n",
+        )])
+        .unwrap();
+        let loc = Loc::new("kinds", &["v1"]);
+        let groups = testing::groups(&pool);
+        let index = TypeIndex::new(&groups);
+        let ext = model::Ext::from_pool(&pool).unwrap();
+        let validated = model::validated(&pool, &ext);
+        let code = emit(&groups[&loc], &loc, &index, &ext, &validated).unwrap();
+        for condition in [
+            "if self.os.is_none()",
+            "if self.ob.is_none()",
+            "if self.b.is_empty()",
+            "if self.d == 0.0",
+            "if self.f == 0.0",
+            "if self.m.is_empty()",
+            "if self.l.is_empty()",
+        ] {
+            assert!(code.contains(condition), "missing {condition} in:\n{code}");
+        }
     }
 
     #[test]

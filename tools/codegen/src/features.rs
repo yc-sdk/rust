@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use prost_reflect::{FileDescriptor, MessageDescriptor};
 
 use crate::layout::{Loc, crate_name, feature};
-use crate::model::{CallKind, Payload, ServiceModel};
+use crate::model::{CallKind, Payload, ServiceModel, field_message};
 use crate::types::TypeIndex;
 
 const WRAPPERS_AND_EMPTY: &[&str] = &[
@@ -50,6 +50,22 @@ pub fn refs(files: &[FileDescriptor], services: &[ServiceModel]) -> BTreeSet<Str
         for method in &service.methods {
             out.insert(method.desc.input().full_name().to_string());
             out.insert(method.desc.output().full_name().to_string());
+            // Builder setters name the types of the request's fields (map values included).
+            for field in method.desc.input().fields() {
+                match field.kind() {
+                    prost_reflect::Kind::Enum(t) => {
+                        out.insert(t.full_name().to_string());
+                    }
+                    _ => {
+                        if let Some(t) = field_message(&field) {
+                            out.insert(t.full_name().to_string());
+                        }
+                    }
+                }
+            }
+            if let Some(paging) = &method.paging {
+                out.insert(paging.item.clone());
+            }
             if let CallKind::Operation { metadata, response } = &method.kind {
                 for payload in [metadata, response] {
                     match payload {

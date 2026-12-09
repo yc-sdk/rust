@@ -37,7 +37,9 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - `cargo test`: unit, integration and doc tests of the whole workspace
 - `cargo +1.98 check --all-targets`: MSRV check (`rustup toolchain install 1.98 --profile minimal`)
 - `cargo run -p yc-sdk-codegen`: regenerate `crates/yc-sdk-*/` and `crates/yc-sdk/src/generated/`
-  from `cloudapi/` (needs `rustfmt`); CI fails if the committed output differs
+  from `cloudapi/` (needs `rustfmt`); CI fails if the committed output differs. It deletes and
+  rewrites those directories (the `yc-sdk-` prefix is reserved for generated crates). Then run any
+  cargo command (e.g. `cargo check`) and commit `Cargo.lock` too, or CI fails at `--locked`
 
 ## Conventions
 

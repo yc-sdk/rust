@@ -21,7 +21,12 @@ result:
 
 ```sh
 cargo run -p yc-sdk-codegen
+cargo check   # any cargo command: brings Cargo.lock in line with the regenerated manifests
 ```
+
+Commit `Cargo.lock` with the output; CI runs with `--locked`. The generator deletes and rewrites
+`crates/yc-sdk-*/` and `crates/yc-sdk/src/generated/`: the `yc-sdk-` prefix is reserved for generated
+crates.
 
 ## License
 

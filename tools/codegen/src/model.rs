@@ -234,7 +234,7 @@ fn paging(input: &MessageDescriptor, output: &MessageDescriptor) -> Option<Pagin
 }
 
 fn is_string(field: Option<FieldDescriptor>) -> bool {
-    field.is_some_and(|f| f.kind() == Kind::String && !f.is_list())
+    field.is_some_and(|f| f.kind() == Kind::String && !f.is_list() && !f.supports_presence())
 }
 
 /// Message type of a field, or of the map value for a map field.
@@ -403,6 +403,21 @@ service S {
         // Items without `name`.
         let s = service(&pool, "yandex.cloud.demo.v1.sub.ThingService");
         assert!(get(&s, "List").paging.is_some() && !get(&s, "List").resolve_id);
+    }
+
+    #[test]
+    fn optional_string_is_not_a_paging_token() {
+        let pool = testing::pool_with(&[(
+            "yandex/cloud/kinds/v1/kinds.proto",
+            "syntax = \"proto3\";\npackage yandex.cloud.kinds.v1;\n\
+             service S { rpc List (Req) returns (Res); }\n\
+             message Item { string id = 1; string name = 2; }\n\
+             message Req { int64 page_size = 1; optional string page_token = 2; }\n\
+             message Res { repeated Item items = 1; string next_page_token = 2; }\n",
+        )])
+        .unwrap();
+        let s = service(&pool, "yandex.cloud.kinds.v1.S");
+        assert!(get(&s, "List").paging.is_none());
     }
 
     #[test]
