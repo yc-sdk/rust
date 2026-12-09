@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package yandex.cloud.other.v1;
+
+import "yandex/cloud/demo/v1/reschedule.proto";
+import "yandex/cloud/other/v1/gadget.proto";
+
+service GadgetService {
+  // Uses a request of another crate whose field is a well-known type.
+  rpc Reschedule (yandex.cloud.demo.v1.RescheduleRequest) returns (Gadget);
+}

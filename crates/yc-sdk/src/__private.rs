@@ -1,0 +1,241 @@
+//! Interface between generated clients and the core. Not a public API: it changes together with
+//! the generator (`tools/codegen`).
+//!
+//! Method bodies are stubs until the runtime lands (subproject 3); generated clients compile but
+//! must not be called yet.
+
+use std::pin::Pin;
+use std::time::Duration;
+
+use crate::{BoxStream, Error, Operation, Result, Sdk, Stream};
+
+/// A connection to one gRPC service.
+#[derive(Clone)]
+pub struct Client {
+    _private: (),
+}
+
+/// Per-call options set on a builder.
+#[derive(Default)]
+pub struct CallOptions {
+    pub timeout: Option<Duration>,
+    pub headers: Vec<(String, String)>,
+    pub idempotency_key: Option<String>,
+}
+
+/// What the core needs to page through a `List`-like method.
+pub struct Paging<Req, Res, Item> {
+    /// Sets `page_token` in the request.
+    pub set_page_token: fn(&mut Req, String),
+    /// Splits a response into `next_page_token` and the page items.
+    pub split: fn(Res) -> (String, Vec<Item>),
+    /// Checks required fields of the request; `None` if it has none.
+    pub validate: Option<fn(&Req) -> Result<()>>,
+}
+
+/// Requests sent by client-streaming and bidi calls.
+pub type RequestStream<Req> = Pin<Box<dyn Stream<Item = Req> + Send>>;
+
+/// Unpacks `Operation.metadata` or `Operation.response`.
+pub type Unpack<T> = fn(Option<prost_types::Any>) -> Result<T>;
+
+impl Client {
+    pub fn new(_sdk: &Sdk, _service: &'static str) -> Result<Self> {
+        todo!("subproject 3")
+    }
+
+    pub async fn unary<Req, Res>(
+        &self,
+        _path: &'static str,
+        _req: Req,
+        _o: CallOptions,
+    ) -> Result<Res>
+    where
+        Req: prost::Message + Send + 'static,
+        Res: prost::Message + Default + Send + 'static,
+    {
+        todo!("subproject 3")
+    }
+
+    pub async fn server_streaming<Req, Res>(
+        &self,
+        _path: &'static str,
+        _req: Req,
+        _o: CallOptions,
+    ) -> Result<BoxStream<Res>>
+    where
+        Req: prost::Message + Send + 'static,
+        Res: prost::Message + Default + Send + 'static,
+    {
+        todo!("subproject 3")
+    }
+
+    /// `None` sends an empty stream.
+    pub async fn client_streaming<Req, Res>(
+        &self,
+        _path: &'static str,
+        _reqs: Option<RequestStream<Req>>,
+        _o: CallOptions,
+    ) -> Result<Res>
+    where
+        Req: prost::Message + Send + 'static,
+        Res: prost::Message + Default + Send + 'static,
+    {
+        todo!("subproject 3")
+    }
+
+    /// `None` sends an empty stream.
+    pub async fn bidi_streaming<Req, Res>(
+        &self,
+        _path: &'static str,
+        _reqs: Option<RequestStream<Req>>,
+        _o: CallOptions,
+    ) -> Result<BoxStream<Res>>
+    where
+        Req: prost::Message + Send + 'static,
+        Res: prost::Message + Default + Send + 'static,
+    {
+        todo!("subproject 3")
+    }
+
+    pub async fn operation<Req, M, R>(
+        &self,
+        _path: &'static str,
+        _req: Req,
+        _o: CallOptions,
+        _metadata: Unpack<M>,
+        _response: Unpack<R>,
+    ) -> Result<Operation<M, R>>
+    where
+        Req: prost::Message + Send + 'static,
+        M: Send + 'static,
+        R: Send + 'static,
+    {
+        todo!("subproject 3")
+    }
+
+    pub fn pages<Req, Res, Item>(
+        &self,
+        _path: &'static str,
+        _req: Req,
+        _o: CallOptions,
+        _p: Paging<Req, Res, Item>,
+    ) -> BoxStream<Res>
+    where
+        Req: prost::Message + Send + 'static,
+        Res: prost::Message + Default + Send + 'static,
+        Item: Send + 'static,
+    {
+        todo!("subproject 3")
+    }
+
+    pub fn items<Req, Res, Item>(
+        &self,
+        _path: &'static str,
+        _req: Req,
+        _o: CallOptions,
+        _p: Paging<Req, Res, Item>,
+    ) -> BoxStream<Item>
+    where
+        Req: prost::Message + Send + 'static,
+        Res: prost::Message + Default + Send + 'static,
+        Item: Send + 'static,
+    {
+        todo!("subproject 3")
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn resolve_id<Req, Res, Item>(
+        &self,
+        _path: &'static str,
+        _req: Req,
+        _name: String,
+        _o: CallOptions,
+        _p: Paging<Req, Res, Item>,
+        _set_filter: fn(&mut Req, String),
+        _id_name: fn(&Item) -> (&str, &str),
+    ) -> Result<String>
+    where
+        Req: prost::Message + Send + 'static,
+        Res: prost::Message + Default + Send + 'static,
+        Item: Send + 'static,
+    {
+        todo!("subproject 3")
+    }
+}
+
+/// Unpacks a message of type `T`.
+pub fn unpack<T: prost::Message + prost::Name + Default>(
+    _any: Option<prost_types::Any>,
+) -> Result<T> {
+    todo!("subproject 3")
+}
+
+/// For `google.protobuf.Empty` or an absent `metadata` annotation.
+pub fn unpack_unit(_any: Option<prost_types::Any>) -> Result<()> {
+    todo!("subproject 3")
+}
+
+/// For methods without the `(yandex.cloud.api.operation)` annotation.
+pub fn unpack_raw(_any: Option<prost_types::Any>) -> Result<prost_types::Any> {
+    todo!("subproject 3")
+}
+
+/// Checks `(yandex.cloud.required)` fields; implemented for every message that has one at any depth.
+pub trait Validate {
+    fn validate(&self) -> Result<()>;
+}
+
+/// The error for an unset required field.
+pub fn missing_field(message: &'static str, field: &'static str) -> Error {
+    Error::MissingRequiredField { message, field }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Req {
+        id: String,
+    }
+
+    impl Validate for Req {
+        fn validate(&self) -> Result<()> {
+            if self.id.is_empty() {
+                return Err(missing_field("demo.Req", "id"));
+            }
+            Ok(())
+        }
+    }
+
+    fn check(r: &Req) -> Result<&'static str> {
+        r.validate()?;
+        Ok("sent")
+    }
+
+    #[test]
+    fn validate_composes_with_question_mark() {
+        let err = check(&Req { id: String::new() }).unwrap_err();
+        assert!(matches!(
+            err,
+            Error::MissingRequiredField {
+                message: "demo.Req",
+                field: "id"
+            }
+        ));
+        assert_eq!(check(&Req { id: "x".into() }).unwrap(), "sent");
+    }
+
+    #[test]
+    fn box_stream_is_unpin_and_send() {
+        fn assert_unpin_send<T: Unpin + Send>() {}
+        assert_unpin_send::<BoxStream<u32>>();
+        assert_unpin_send::<RequestStream<u32>>();
+    }
+
+    #[test]
+    fn call_options_default_is_empty() {
+        let o = CallOptions::default();
+        assert!(o.timeout.is_none() && o.headers.is_empty() && o.idempotency_key.is_none());
+    }
+}

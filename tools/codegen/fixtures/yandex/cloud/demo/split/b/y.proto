@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package yandex.cloud.demo.split;
+
+import "yandex/cloud/demo/split/a/x.proto";
+
+message Y {
+  X x = 1;
+  X.Inner inner = 2;
+}

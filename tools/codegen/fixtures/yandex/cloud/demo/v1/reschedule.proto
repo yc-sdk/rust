@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package yandex.cloud.demo.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// A request shared with other crates; its field type is named by their builders.
+message RescheduleRequest {
+  string widget_id = 1;
+  google.protobuf.Timestamp scheduled_at = 2;
+}

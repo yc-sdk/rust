@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package yandex.cloud.operation;
+
+import "google/protobuf/any.proto";
+
+// A long-running operation.
+message Operation {
+  string id = 1;
+  bool done = 6;
+  google.protobuf.Any metadata = 7;
+  google.protobuf.Any response = 9;
+}

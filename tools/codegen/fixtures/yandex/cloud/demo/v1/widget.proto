@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package yandex.cloud.demo.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "google/type/dayofweek.proto";
+import "yandex/cloud/demo/root.proto";
+import "yandex/cloud/validation.proto";
+
+// A widget.
+message Widget {
+  enum Color {
+    COLOR_UNSPECIFIED = 0;
+    RED = 1;
+  }
+
+  message Part {
+    string name = 1 [(required) = true];
+  }
+
+  string id = 1;
+  string name = 2;
+  Color color = 3;
+  repeated Part parts = 4;
+  map<string, string> labels = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Int64Value size = 7;
+  google.type.DayOfWeek day = 8;
+  yandex.cloud.demo.Tag tag = 9;
+}
+
+// A tree with a required leaf: recursion through `Box`, `Vec` and a oneof with two variants.
+message Node {
+  Node parent = 1;
+  Leaf leaf = 2;
+  repeated Node children = 3;
+  oneof pick {
+    Leaf a = 4;
+    Leaf b = 5;
+  }
+  map<string, Leaf> leaves = 6;
+}
+
+message Leaf {
+  string id = 1 [(required) = true];
+}
+
+// A cycle without required fields.
+message Loop {
+  Loop next = 1;
+}

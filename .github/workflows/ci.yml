@@ -23,9 +23,15 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Generated code is up to date
+        run: |
+          cargo run --locked -p yc-sdk-codegen
+          cargo metadata --format-version 1 > /dev/null
+          git add -A
+          git diff --cached --exit-code
       - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
 
   # Keep the toolchain in sync with rust-version in the root Cargo.toml.
   msrv:
@@ -36,4 +42,18 @@ jobs:
           submodules: true
       - uses: dtolnay/rust-toolchain@1.98
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check --all-targets
+      - run: cargo check --locked --all-targets
+
+  # Every feature of every crate on its own, plus --no-default-features.
+  features:
+    runs-on: ubuntu-latest
+    env:
+      RUSTFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@cargo-hack
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo hack check --workspace --each-feature --no-dev-deps

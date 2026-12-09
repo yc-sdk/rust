@@ -1,0 +1,108 @@
+syntax = "proto3";
+
+package yandex.cloud.demo.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/wrappers.proto";
+import "yandex/cloud/api/operation.proto";
+import "yandex/cloud/demo/v1/widget.proto";
+import "yandex/cloud/operation/operation.proto";
+import "yandex/cloud/validation.proto";
+
+// Manages widgets.
+service WidgetService {
+  // Returns the widget.
+  rpc Get (GetWidgetRequest) returns (Widget);
+
+  // Lists widgets.
+  rpc List (ListWidgetsRequest) returns (ListWidgetsResponse);
+
+  rpc Create (CreateWidgetRequest) returns (operation.Operation) {
+    option (yandex.cloud.api.operation) = {
+      metadata: "CreateWidgetMetadata"
+      response: "Widget"
+    };
+  }
+
+  rpc Delete (DeleteWidgetRequest) returns (operation.Operation) {
+    option (yandex.cloud.api.operation) = {
+      metadata: "yandex.cloud.demo.v1.DeleteWidgetMetadata"
+      response: "google.protobuf.Empty"
+    };
+  }
+
+  rpc Touch (GetWidgetRequest) returns (operation.Operation) {
+    option (yandex.cloud.api.operation) = {
+      response: "Widget"
+    };
+  }
+
+  rpc Legacy (GetWidgetRequest) returns (operation.Operation);
+
+  rpc Watch (GetWidgetRequest) returns (stream Widget);
+
+  rpc Upload (stream Chunk) returns (Widget);
+
+  rpc Chat (stream Chunk) returns (stream Chunk);
+
+  rpc Ping (google.protobuf.Empty) returns (google.protobuf.Empty);
+}
+
+message GetWidgetRequest {
+  // ID of the widget.
+  string widget_id = 1 [(required) = true];
+}
+
+message ListWidgetsRequest {
+  string folder_id = 1 [(required) = true];
+  int64 page_size = 2;
+  string page_token = 3;
+  string filter = 4;
+}
+
+message ListWidgetsResponse {
+  repeated Widget widgets = 1;
+  string next_page_token = 2;
+}
+
+message CreateWidgetRequest {
+  string folder_id = 1 [(required) = true];
+  string type = 2;
+  Widget.Color color = 3;
+  repeated string zone_ids = 4;
+  repeated Widget.Part parts = 5;
+  map<string, string> labels = 6;
+  Spec spec = 7 [(required) = true];
+  oneof source {
+    string image_id = 8 [(required) = true];
+    Widget.Part part = 9;
+  }
+  optional string description = 10;
+  bytes payload = 11;
+  string idempotency_key = 12;
+  google.protobuf.Int64Value size = 13;
+  repeated Widget.Color colors = 14;
+  bool enabled = 15;
+}
+
+message Spec {
+  int64 cores = 1 [(required) = true];
+  Widget.Color color = 2 [(required) = true];
+  bool public = 3 [(required) = true];
+}
+
+message CreateWidgetMetadata {
+  string widget_id = 1;
+}
+
+message DeleteWidgetRequest {
+  string widget_id = 1 [(required) = true];
+}
+
+message DeleteWidgetMetadata {
+  string widget_id = 1;
+}
+
+message Chunk {
+  bytes data = 1;
+}

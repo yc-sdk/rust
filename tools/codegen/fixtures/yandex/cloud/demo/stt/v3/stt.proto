@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package speechkit.stt.v3;
+
+// Streaming recognition.
+service Recognizer {
+  rpc RecognizeStreaming (stream StreamingRequest) returns (stream StreamingResponse);
+}
+
+message StreamingRequest {
+  bytes chunk = 1;
+}
+
+message StreamingResponse {
+  string text = 1;
+}
