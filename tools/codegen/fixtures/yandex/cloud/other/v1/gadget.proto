@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package yandex.cloud.other.v1;
+
+import "yandex/cloud/demo/v1/widget.proto";
+import "yandex/cloud/iam/subject.proto";
+
+message Gadget {
+  yandex.cloud.demo.v1.Widget.Color color = 1;
+  yandex.cloud.iam.Subject owner = 2;
+}

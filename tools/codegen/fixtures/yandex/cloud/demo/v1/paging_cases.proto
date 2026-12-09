@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package yandex.cloud.demo.v1;
+
+import "yandex/cloud/demo/v1/widget.proto";
+import "yandex/cloud/demo/v1/widget_service.proto";
+import "yandex/cloud/operation/operation.proto";
+
+// Methods that look like `List` but are not paged, and paged methods without `resolve_id`.
+service PagingCasesService {
+  rpc TwoLists (PageRequest) returns (TwoListsResponse);
+  rpc NoToken (PageRequest) returns (NoTokenResponse);
+  rpc MapOnly (PageRequest) returns (MapOnlyResponse);
+  rpc ListStream (PageRequest) returns (stream ListWidgetsResponse);
+  rpc ListOperations (PageRequest) returns (operation.Operation);
+  rpc List (PageRequest) returns (ListWidgetsResponse);
+  rpc Find (ListWidgetsRequest) returns (ListWidgetsResponse);
+}
+
+message PageRequest {
+  int64 page_size = 1;
+  string page_token = 2;
+}
+
+message TwoListsResponse {
+  repeated Widget a = 1;
+  repeated Widget b = 2;
+  string next_page_token = 3;
+}
+
+message NoTokenResponse {
+  repeated Widget widgets = 1;
+}
+
+message MapOnlyResponse {
+  map<string, Widget> widgets = 1;
+  string next_page_token = 2;
+}

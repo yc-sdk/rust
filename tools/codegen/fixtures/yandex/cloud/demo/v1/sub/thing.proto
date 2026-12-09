@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package yandex.cloud.demo.v1.sub;
+
+// `List` with `filter`, but items have no `name`: no `resolve_id`.
+service ThingService {
+  rpc List (ListThingsRequest) returns (ListThingsResponse);
+}
+
+message Thing {
+  string id = 1;
+}
+
+message ListThingsRequest {
+  int64 page_size = 1;
+  string page_token = 2;
+  string filter = 3;
+}
+
+message ListThingsResponse {
+  repeated Thing things = 1;
+  string next_page_token = 2;
+}

@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package yandex.cloud.demo;
+
+import "yandex/cloud/iam/v1/user.proto";
+
+message Tag {
+  string key = 1;
+  yandex.cloud.iam.v1.User owner = 2;
+}

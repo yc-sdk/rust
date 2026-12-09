@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package yandex.cloud.demo.container.v2;
+
+message Z {
+  string id = 1;
+}

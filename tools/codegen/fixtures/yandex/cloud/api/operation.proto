@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package yandex.cloud.api;
+
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.MethodOptions {
+  Operation operation = 87334;
+}
+
+message Operation {
+  string metadata = 1;
+  string response = 2;
+}

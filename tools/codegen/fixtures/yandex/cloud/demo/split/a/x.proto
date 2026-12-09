@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package yandex.cloud.demo.split;
+
+message X {
+  message Inner {
+    string v = 1;
+  }
+
+  Inner inner = 1;
+}

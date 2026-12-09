@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package yandex.cloud.operation;
+
+import "yandex/cloud/operation/operation.proto";
+import "yandex/cloud/validation.proto";
+
+// Manages operations.
+service OperationService {
+  // Returns the operation.
+  rpc Get (GetOperationRequest) returns (Operation);
+}
+
+message GetOperationRequest {
+  string operation_id = 1 [(required) = true];
+}

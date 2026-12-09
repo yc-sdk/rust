@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package yandex.cloud.iam.v1;
+
+// Creates IAM tokens.
+service IamTokenService {
+  // Creates an IAM token.
+  rpc Create (CreateIamTokenRequest) returns (CreateIamTokenResponse);
+}
+
+message CreateIamTokenRequest {
+  oneof identity {
+    string jwt = 1;
+  }
+}
+
+message CreateIamTokenResponse {
+  string iam_token = 1;
+}
