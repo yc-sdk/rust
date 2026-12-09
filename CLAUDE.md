@@ -1,7 +1,7 @@
 # yc-sdk/rust — agent and contributor rules
 
 Evergreen Yandex Cloud SDK for Rust (`yc-sdk`, `yc-sdk-*` crates). The master spec is
-[docs/spec/2026-12-08-yc-sdk-rust-1.0-design.md](docs/spec/2026-12-08-yc-sdk-rust-1.0-design.md) (in Russian),
+[docs/spec/2026-12-08-yc-sdk-rust-design.md](docs/spec/2026-12-08-yc-sdk-rust-design.md) (in Russian),
 the single source of requirements. Each subproject (spec §11) gets its own design and plan that
 reference it. The whole `docs/` directory is local only (gitignored): the master spec in
 `docs/spec/` (the copy to edit) and the designs and plans in `docs/superpowers/`.
@@ -46,7 +46,10 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - Edition 2024. MSRV is `rust-version` in `[workspace.package]` of the root `Cargo.toml`; the
   same version is repeated in the `msrv` job toolchain in `.github/workflows/ci.yml`, the MSRV
   command above and `README.md`. Change all four together. Policy (spec §8.2): no newer than
-  stable minus 2 releases at SDK release time, raised only in a minor release.
+  stable minus 2 releases at SDK release time, raised only together with a 0.x minor bump.
+- Versions stay 0.x with no API stability promise (spec §9): the SDK is generated over someone
+  else's API. A release with a breaking change bumps the minor (`0.x` → `0.(x+1)`), any other
+  release bumps the patch.
 - Shared package fields (`version`, `edition`, `license`, `repository`, `rust-version`) live in
   `[workspace.package]`; crates inherit them with `<field>.workspace = true`.
 - Every crate under `crates/` has a `README.md`, plus a `LICENSE` and a `NOTICE` that are copies of
