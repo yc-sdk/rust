@@ -8,3 +8,8 @@ repository.workspace = true
 rust-version.workspace = true
 categories = ["api-bindings"]
 include = ["src/**", "README.md", "LICENSE", "NOTICE"]
+
+[dependencies]
+futures-core = "0.3"
+prost.workspace = true
+prost-types.workspace = true
