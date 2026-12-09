@@ -15,7 +15,7 @@ the modules you need.
 | Module | Feature | Clients |
 | --- | --- | --- |
 | `yc_sdk_iam` | — |  |
-| `yc_sdk_iam::v1` | `v1` | `AccessAnalyzerClient`, `AccessPolicyTemplateClient`, `ApiKeyClient`, `KeyClient`, `OAuthClientSecretClient`, `OAuthClientClient`, `RefreshTokenClient`, `RoleClient`, `ServiceAccountClient`, `ServiceControlClient`, `SubjectDetailsClient`, `UserAccountClient`, `YandexPassportUserAccountClient` |
+| `yc_sdk_iam::v1` | `v1` | `AccessAnalyzerClient`, `AccessPolicyTemplateClient`, `ApiKeyClient`, `KeyClient`, `OAuthClientSecretClient`, `OAuthClientClient`, `RefreshTokenClient`, `RoleClient`, `ServiceAccountClient`, `ServiceControlClient`, `SubjectDetailsClient`, `UserAccountClient`, `YandexPassportUserAccountClient`, `IamTokenClient` |
 | `yc_sdk_iam::v1::awscompatibility` | `v1-awscompatibility` | `AccessKeyClient`, `TemporaryAccessKeyClient` |
 | `yc_sdk_iam::v1::workload` | `v1-workload` | `FederatedCredentialClient` |
 | `yc_sdk_iam::v1::workload::oidc` | `v1-workload-oidc` | `FederationClient` |
