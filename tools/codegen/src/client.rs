@@ -77,7 +77,7 @@ pub fn emit(service: &ServiceModel, ctx: &Ctx) -> Result<String, String> {
     out += &doc(&desc.parent_file(), desc.path());
     writeln!(
         out,
-        "#[derive(Clone)]\npub struct {client} {{\n    inner: {CLIENT},\n}}\n"
+        "#[derive(Clone, Debug)]\npub struct {client} {{\n    inner: {CLIENT},\n}}\n"
     )
     .unwrap();
     writeln!(out, "impl {client} {{").unwrap();
@@ -456,7 +456,7 @@ mod tests {
     #[test]
     fn client_struct_and_methods() {
         let code = emitted("yandex.cloud.demo.v1.WidgetService");
-        assert!(code.starts_with("/// Manages widgets.\n#[derive(Clone)]\npub struct WidgetClient {\n    inner: ::yc_sdk::__private::Client,\n}"), "{code}");
+        assert!(code.starts_with("/// Manages widgets.\n#[derive(Clone, Debug)]\npub struct WidgetClient {\n    inner: ::yc_sdk::__private::Client,\n}"), "{code}");
         assert!(code.contains("::yc_sdk::__private::Client::new(sdk, \"yandex.cloud.demo.v1.WidgetService\").map(|inner| Self { inner })"));
         assert!(code.contains("/// Returns the widget.\npub fn get(&self) -> Get {\nGet { client: self.inner.clone(), request: ::core::default::Default::default(), options: ::core::default::Default::default() }"));
         assert!(code.contains("pub fn upload(&self) -> Upload {\nUpload { client: self.inner.clone(), requests: ::core::option::Option::None, options:"));

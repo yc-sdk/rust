@@ -9,7 +9,7 @@
 /// - `billing.accounts.getReport`
 /// Rate limits:
 /// This API is limited to 1 request per minute per IP address.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct MetadataClient {
     inner: ::yc_sdk::__private::Client,
 }

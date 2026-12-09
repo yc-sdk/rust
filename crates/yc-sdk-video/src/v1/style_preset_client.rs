@@ -2,7 +2,7 @@
 /// StylePreset management service.
 /// Provides methods for creating, retrieving, updating, and deleting style presets,
 /// which define the visual appearance and layout of video players and associated widgets.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct StylePresetClient {
     inner: ::yc_sdk::__private::Client,
 }

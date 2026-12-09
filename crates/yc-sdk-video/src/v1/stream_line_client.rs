@@ -2,7 +2,7 @@
 /// Stream line management service.
 /// Provides methods for creating, retrieving, updating, and deleting stream lines,
 /// which define the technical configuration for receiving and processing video signals.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct StreamLineClient {
     inner: ::yc_sdk::__private::Client,
 }

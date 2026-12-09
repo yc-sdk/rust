@@ -3,7 +3,7 @@
 /// Provides methods for creating, retrieving, updating, and deleting episodes,
 /// which represent specific time segments of streams
 /// that can be individually accessed, managed, and published.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct EpisodeClient {
     inner: ::yc_sdk::__private::Client,
 }

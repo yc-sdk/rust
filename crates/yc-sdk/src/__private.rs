@@ -10,7 +10,7 @@ use std::time::Duration;
 use crate::{BoxStream, Error, Operation, Result, Sdk, Stream};
 
 /// A connection to one gRPC service.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Client {
     _private: (),
 }

@@ -6,7 +6,7 @@
 /// or more MDB clusters. The configuration is fully managed by the user
 /// (create / update / delete), while the actual runs (\[ZonalShiftTask\]) are managed by
 /// the system: the user can only read them or cancel an active one.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct ZonalShiftClient {
     inner: ::yc_sdk::__private::Client,
 }

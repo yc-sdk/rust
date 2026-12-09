@@ -2,7 +2,7 @@
 /// Thumbnail management service.
 /// Provides methods for creating, retrieving, and managing thumbnail images
 /// that can be associated with various resources such as videos, streams, episodes, and channels.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct ThumbnailClient {
     inner: ::yc_sdk::__private::Client,
 }
