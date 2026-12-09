@@ -95,12 +95,34 @@ async fn wait_polls_until_done() {
 
 #[tokio::test]
 async fn wait_with_options_interval() {
-    let fake = start_with(raw(true, resp("r"))).start().await;
-    let op = start(&fake, unpack_unit, unpack::<Echo>).await.unwrap();
+    let fake = start_with(raw(false, None))
+        .unary(GET, |_| async { reply(&raw(true, resp("r"))) })
+        .start()
+        .await;
+    // The Sdk interval is 10 s: only the `WaitOptions` one can make this finish quickly.
+    let sdk = fake
+        .sdk()
+        .poll_interval(Duration::from_secs(10))
+        .build()
+        .unwrap();
+    let op = Client::new(&sdk, SERVICE)
+        .unwrap()
+        .operation(
+            ECHO,
+            echo("req"),
+            CallOptions::default(),
+            unpack_unit,
+            unpack::<Echo>,
+        )
+        .await
+        .unwrap();
     let opts = WaitOptions {
         poll_interval: Some(Duration::from_millis(1)),
     };
+    let t = std::time::Instant::now();
     assert_eq!(op.wait_with(opts).await.unwrap(), echo("r"));
+    assert!(t.elapsed() < Duration::from_secs(2));
+    assert_eq!(fake.calls(GET).len(), 1);
 }
 
 #[tokio::test]
