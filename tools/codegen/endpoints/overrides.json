@@ -1,0 +1,43 @@
+{
+  "prefixes": {
+    "speechkit.stt.v3": "ai-stt-v3",
+    "speechkit.tts.v3": "tts.api.cloud.yandex.net:443",
+    "yandex.cloud.ai.dataset": "fomo-dataset",
+    "yandex.cloud.ai.foundation_models": "ai-foundation-models",
+    "yandex.cloud.ai.ocr": "ai-vision-ocr",
+    "yandex.cloud.ai.tuning": "fomo-tuning",
+    "yandex.cloud.dataproc.manager": "dataproc-manager",
+    "yandex.cloud.serverless.eventrouter.v1.EventService": "serverlesseventrouter-events",
+    "yandex.cloud.serverless.mcpgateway": "serverless-mcp-gateway",
+    "yandex.cloud.speechsense": "api.speechsense.yandexcloud.net:443"
+  },
+  "unreachable": {
+    "yandex.cloud.ai.assistants.v1.AssistantService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.ai.assistants.v1.runs": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.ai.assistants.v1.threads": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.ai.assistants.v1.users": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.ai.batch_inference": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.ai.llm.v1alpha": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.ai.vision.v2.ImageClassifierService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.airflow.v1.MaintenanceService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.baremetal.v2.extend.VirtualizationClusterService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.cic.v1.TrunkConnectionTicketService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.clouddesktop": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.cloudregistry.v1.domain.DebianService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.datasphere.v1": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.datasphere.v2.DockerImageV2Service": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.devtools.ycvc": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.loadtesting": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.logging.v1.LogReadingService": "reader.logging.yandexcloud.net: TCP timeout from some networks (2026-12-06)",
+    "yandex.cloud.mdb.elasticsearch": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.mdb.mysql.v1alpha": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.mdb.opensearch.v1.BackupRetentionPolicyService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.mdb.spqr.v1.ResourcePresetService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.mdb.sqlserver": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.metastore.v1.MaintenanceService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.serverless.mdbproxy": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.spark.v1.MaintenanceService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.trino.v1.MaintenanceService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.ydb.v1.LocationService": "UNIMPLEMENTED at every known address (2026-12-06)"
+  }
+}

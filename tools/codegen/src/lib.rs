@@ -1,6 +1,7 @@
 //! Generator of the `yc-sdk-*` crates from the cloudapi protos (spec: subproject 2).
 
 pub mod client;
+pub mod endpoints;
 pub mod features;
 pub mod input;
 pub mod layout;

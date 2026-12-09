@@ -1629,6 +1629,8 @@ dependencies = [
  "prost-build",
  "prost-reflect",
  "protox",
+ "serde",
+ "serde_json",
  "yc-sdk",
  "yc-sdk-compute",
 ]
