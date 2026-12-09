@@ -122,10 +122,16 @@ impl Resolver {
                     None => self.flight.run(|| self.discover(sdk)).await?,
                 };
                 ids.get(&id).cloned().ok_or_else(|| {
+                    // `warned` is set exactly when the snapshot replaced a failed discovery.
+                    let source = if self.warned.load(Ordering::Relaxed) {
+                        "the built-in snapshot (discovery failed)".to_owned()
+                    } else {
+                        format!("the discovery response from {}", self.discovery_url)
+                    };
                     Error::endpoint(
                         format!(
-                            "endpoint id {id:?} is not in the discovery response from {}",
-                            self.discovery_url
+                            "endpoint id {id:?} is not in {source}; \
+                             set `endpoint_override` for this service"
                         ),
                         None,
                     )

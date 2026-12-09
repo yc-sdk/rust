@@ -139,7 +139,7 @@ async fn missing_id_is_endpoint_error() {
     assert_eq!(
         e.to_string(),
         format!(
-            r#"endpoint id "iam" is not in the discovery response from {}"#,
+            r#"endpoint id "iam" is not in the discovery response from {}; set `endpoint_override` for this service"#,
             f.addr
         )
     );
