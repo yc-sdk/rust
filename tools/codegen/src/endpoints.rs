@@ -258,9 +258,40 @@ pub fn emit(data: &EndpointData) -> String {
     out
 }
 
+/// Text of `data.rs` from the two committed JSON files, behind the resolve gate.
+pub fn generate(pool: &DescriptorPool, overrides: &str, harvested: &str) -> Result<String, String> {
+    let services = services(pool)?;
+    let o = parse_overrides(overrides, &method_names(&services))
+        .map_err(|e| format!("tools/codegen/endpoints/overrides.json: {e}"))?;
+    let h = parse_harvested(harvested)
+        .map_err(|e| format!("tools/codegen/endpoints/harvested.json: {e}"))?;
+    let names: Vec<String> = services.iter().map(|s| s.full_name().to_string()).collect();
+    Ok(emit(&build(&names, &o, &h)?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn generate_names_the_bad_file() {
+        let pool = crate::testing::pool();
+        let e = generate(
+            &pool,
+            "{\n  \"prefixes\": {},\n  \"unreachable\": {}\n}\n",
+            "{",
+        )
+        .unwrap_err();
+        assert!(
+            e.starts_with("tools/codegen/endpoints/harvested.json: "),
+            "{e}"
+        );
+        let e = generate(&pool, "{", "{\"map\": {}, \"snapshot\": {}}").unwrap_err();
+        assert!(
+            e.starts_with("tools/codegen/endpoints/overrides.json: "),
+            "{e}"
+        );
+    }
 
     const GO: &str = r#"
 var endpoints = map[protoreflect.FullName]string{

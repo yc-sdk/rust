@@ -36,7 +36,16 @@ pub fn run(root: &Path, version: &str) -> Result<usize, String> {
         license: &read("LICENSE")?,
         notice: &read("NOTICE")?,
     };
-    let output = generate(&pool, &inputs)?;
+    let mut output = generate(&pool, &inputs)?;
+    // Hand-written file made generated; `write` overwrites it, `rustfmt` formats it.
+    output.insert(
+        "crates/yc-sdk/src/endpoints/data.rs".into(),
+        endpoints::generate(
+            &pool,
+            &read("tools/codegen/endpoints/overrides.json")?,
+            &read("tools/codegen/endpoints/harvested.json")?,
+        )?,
+    );
     write(root, &output)?;
     rustfmt(root, &output)?;
     Ok(output.len())
