@@ -626,6 +626,8 @@ dependencies = [
  "prost-build",
  "prost-reflect",
  "protox",
+ "yc-sdk",
+ "yc-sdk-compute",
 ]
 
 [[package]]
