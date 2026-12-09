@@ -13,7 +13,7 @@ use crate::channels::Channels;
 use crate::credentials::TokenSource;
 use crate::endpoints::{DEFAULT_DISCOVERY_URL, Resolver};
 use crate::retry::Policies;
-use crate::{Credentials, Error, Result, RetryConfig, Throttling, default_credentials};
+use crate::{Credentials, Error, Result, RetryConfig, default_credentials};
 
 /// TLS settings; both fields are PEM.
 #[derive(Clone, Debug, Default)]
@@ -58,9 +58,6 @@ pub(crate) struct Inner {
     /// Lower-case, validated keys.
     pub headers: MetadataMap,
     pub retry: Policies,
-    // used from Task 9+
-    #[allow(dead_code)]
-    pub throttling: Throttling,
     pub poll_interval: Duration,
     pub resolver: Resolver,
     pub credentials: TokenSource,
@@ -215,7 +212,6 @@ impl SdkBuilder {
         Ok(Sdk(Arc::new(Inner {
             headers,
             retry,
-            throttling: self.retry.throttling,
             poll_interval: self.poll_interval,
             resolver: Resolver::new(self.discovery_url, self.overrides),
             credentials: TokenSource::new(&credentials),

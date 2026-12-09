@@ -1,4 +1,4 @@
-//! Endpoint resolution: overrides, static map and (later) discovery.
+//! Endpoint resolution: overrides, static map and discovery.
 
 mod data;
 

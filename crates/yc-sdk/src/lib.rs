@@ -1,7 +1,8 @@
 //! Core of the Yandex Cloud SDK for Rust: credentials, transport, errors and endpoint resolution
 //! shared by the `yc-sdk-*` service crates.
 //!
-//! Work in progress: the runtime behind the generated clients is not implemented yet.
+//! See the crate [README](https://github.com/yc-sdk/rust/blob/main/crates/yc-sdk/README.md) for
+//! credentials, endpoints and features.
 
 // Generated code refers to this crate as `::yc_sdk` everywhere, including inside it.
 extern crate self as yc_sdk;

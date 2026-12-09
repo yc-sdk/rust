@@ -14,8 +14,7 @@ use crate::{BoxStream, Error, Operation, Result, Sdk, Stream};
 #[derive(Clone, Debug)]
 pub struct Client {
     pub(crate) sdk: Sdk,
-    // used from Task 10 (discovery of method-level keys)
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "read by the derived Debug")]
     pub(crate) service: &'static str,
 }
 
