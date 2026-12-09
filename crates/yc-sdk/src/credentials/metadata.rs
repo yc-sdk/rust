@@ -139,8 +139,7 @@ async fn attempt_once(url: &MetadataUrl) -> std::result::Result<Token, Failure> 
     if !status.is_success() {
         return Err(Failure::Fatal(format!("HTTP status {status}")));
     }
-    let r: TokenResponse = serde_json::from_slice(&body)
-        .map_err(|e| {
+    let r: TokenResponse = serde_json::from_slice(&body).map_err(|e| {
         // Not `{e}`: serde repeats a string value in full, and that could be the token.
         Failure::Fatal(format!(
             "invalid token response ({:?} error at line {}, column {})",

@@ -42,8 +42,7 @@ fn invalid(
 
 impl ServiceAccountKey {
     pub fn parse(json: &[u8]) -> Result<ServiceAccountKey> {
-        let raw: RawKey = serde_json::from_slice(json)
-            .map_err(|e| {
+        let raw: RawKey = serde_json::from_slice(json).map_err(|e| {
             // Neither `{e}` nor a `source`: serde repeats the whole offending string value, and a
             // double-encoded key file would put the PEM into the message.
             invalid(
