@@ -83,7 +83,6 @@ impl Error {
     }
 
     /// `Credentials` as is, anything else wrapped with `self` as the source.
-    #[cfg_attr(not(test), allow(dead_code))] // used from Task 6
     pub(crate) fn into_credentials(self) -> Error {
         match self {
             e @ Error::Credentials { .. } => e,

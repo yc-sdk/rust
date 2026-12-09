@@ -10,14 +10,20 @@ extern crate self as yc_sdk;
 // those names belong to the generated modules re-exported at the crate root.
 #[doc(hidden)]
 pub mod __private;
-// used from Tasks 6 and 11 (token sources, IAM exchange)
-#[allow(dead_code)]
 mod credentials;
 mod endpoints;
 mod error;
 // used from Task 7 (Policies::new), Tasks 8-9 (Policies::get, Budget, run)
 #[cfg_attr(not(test), allow(dead_code))]
 mod retry;
+// used from Task 7 (Sdk state)
+#[cfg_attr(not(test), allow(dead_code))]
+mod single_flight;
+
+/// Deadline of internal calls (token exchange, endpoint discovery).
+// used from Task 7
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) const INTERNAL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 use std::marker::PhantomData;
 use std::pin::Pin;

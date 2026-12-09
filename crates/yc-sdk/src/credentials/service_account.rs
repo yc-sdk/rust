@@ -8,8 +8,10 @@ use serde::Deserialize;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 11
 const AUDIENCE: &str = "https://iam.api.cloud.yandex.net/iam/v1/tokens";
 
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 11
 pub(crate) struct ServiceAccountKey {
     pub id: String,
     pub service_account_id: String,
@@ -65,6 +67,7 @@ impl ServiceAccountKey {
     }
 
     /// A PS256 JWT for the IAM token exchange, valid for one hour from `now`.
+    #[cfg_attr(not(test), allow(dead_code))] // used from Task 11
     pub fn jwt(&self, now: SystemTime) -> Result<String> {
         let iat = now.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let header = serde_json::json!({"typ": "JWT", "alg": "PS256", "kid": self.id});
@@ -88,6 +91,7 @@ impl ServiceAccountKey {
 }
 
 /// RFC 4648 section 5, without padding.
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 11
 pub(crate) fn base64url(bytes: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);

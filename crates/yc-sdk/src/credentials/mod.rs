@@ -3,14 +3,16 @@
 mod metadata;
 mod service_account;
 
-use crate::{Error, Result};
+use crate::single_flight::SingleFlight;
+use crate::{Error, Result, Sdk};
 use metadata::MetadataUrl;
 use service_account::ServiceAccountKey;
 use std::fmt;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
 
 /// A source of IAM tokens implemented by the user.
 ///
@@ -63,6 +65,166 @@ impl fmt::Debug for Credentials {
 impl<T: CredentialsProvider + 'static> From<T> for Credentials {
     fn from(provider: T) -> Self {
         Credentials(Kind::Custom(Arc::new(provider)))
+    }
+}
+
+/// An IAM token is used while it has more than this left.
+const REFRESH_MARGIN: Duration = Duration::from_secs(5 * 60);
+
+#[derive(Clone)]
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+pub(crate) struct Token {
+    pub value: String,
+    pub expires_at: SystemTime,
+}
+
+// Never prints the token value.
+impl fmt::Debug for Token {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Token")
+            .field("expires_at", &self.expires_at)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Cached token of a refreshable source (service account key, metadata service).
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+pub(crate) struct TokenCache {
+    current: Mutex<Option<Token>>,
+    flight: SingleFlight<Token>,
+}
+
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+impl TokenCache {
+    pub fn new() -> Self {
+        TokenCache {
+            current: Mutex::new(None),
+            flight: SingleFlight::new(),
+        }
+    }
+
+    /// Returns the cached token while it is fresh, otherwise refreshes it (one refresh at a
+    /// time). A failed refresh falls back to the current token if it has not expired yet.
+    pub async fn get<F, Fut>(&self, refresh: F) -> Result<String>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<Token>>,
+    {
+        let current = self.current.lock().unwrap().clone();
+        if let Some(t) = &current
+            && SystemTime::now() + REFRESH_MARGIN < t.expires_at
+        {
+            return Ok(t.value.clone());
+        }
+        let refreshed = self
+            .flight
+            .run(|| async {
+                let r = match tokio::time::timeout(crate::INTERNAL_TIMEOUT, refresh()).await {
+                    Ok(r) => r.map_err(Error::into_credentials),
+                    Err(_) => Err(Error::Credentials {
+                        message: "IAM token refresh timed out".into(),
+                        source: None,
+                    }),
+                }?;
+                *self.current.lock().unwrap() = Some(r.clone());
+                Ok(r)
+            })
+            .await;
+        match refreshed {
+            Ok(t) => Ok(t.value),
+            // Re-read: a concurrent refresh may have replaced the token meanwhile.
+            Err(e) => match self.current.lock().unwrap().clone().or(current) {
+                Some(t) if SystemTime::now() < t.expires_at => {
+                    tracing::warn!(
+                        error = %e,
+                        "IAM token refresh failed, using the current token until it expires"
+                    );
+                    Ok(t.value)
+                }
+                _ => Err(e),
+            },
+        }
+    }
+}
+
+/// How a cached source gets a new token.
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+pub(crate) enum Refresh {
+    #[allow(dead_code)] // read from Task 11
+    ServiceAccount(Arc<ServiceAccountKey>),
+    Metadata(MetadataUrl),
+}
+
+/// The default-credentials chain (Task 11).
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 11
+pub(crate) struct DefaultChain;
+
+/// Token state of one `Credentials` inside an `Sdk`.
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+// One value per credentials in an `Sdk`: the size difference does not matter.
+#[allow(clippy::large_enum_variant)]
+pub(crate) enum TokenSource {
+    Static(String),
+    Cached {
+        refresh: Refresh,
+        cache: TokenCache,
+    },
+    Custom(Arc<dyn DynProvider>),
+    #[allow(dead_code)] // read from Task 11
+    Default(Box<DefaultChain>),
+}
+
+// Shows only the kind of the source, like `Credentials`.
+impl fmt::Debug for TokenSource {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            TokenSource::Static(_) => "IamToken",
+            TokenSource::Cached {
+                refresh: Refresh::ServiceAccount(_),
+                ..
+            } => "ServiceAccountKey",
+            TokenSource::Cached {
+                refresh: Refresh::Metadata(_),
+                ..
+            } => "Metadata",
+            TokenSource::Custom(_) => "Custom",
+            TokenSource::Default(_) => "Default",
+        })
+    }
+}
+
+#[cfg_attr(not(test), allow(dead_code))] // used from Task 7
+impl TokenSource {
+    pub fn new(c: &Credentials) -> TokenSource {
+        let cached = |refresh| TokenSource::Cached {
+            refresh,
+            cache: TokenCache::new(),
+        };
+        match &c.0 {
+            Kind::IamToken(t) => TokenSource::Static(t.clone()),
+            Kind::ServiceAccountKey(k) => cached(Refresh::ServiceAccount(k.clone())),
+            Kind::Metadata(u) => cached(Refresh::Metadata(u.clone())),
+            Kind::Custom(p) => TokenSource::Custom(p.clone()),
+            Kind::Default => TokenSource::Default(Box::new(DefaultChain)),
+        }
+    }
+
+    pub async fn token(&self, _sdk: &Sdk) -> Result<String> {
+        match self {
+            TokenSource::Static(t) => Ok(t.clone()),
+            TokenSource::Cached { refresh, cache } => {
+                cache
+                    .get(|| async {
+                        match refresh {
+                            Refresh::Metadata(url) => metadata::fetch(url).await,
+                            Refresh::ServiceAccount(_) => todo!("Task 11"),
+                        }
+                    })
+                    .await
+            }
+            TokenSource::Custom(p) => p.get_token().await.map_err(Error::into_credentials),
+            TokenSource::Default(_) => todo!("Task 11"),
+        }
     }
 }
 
@@ -141,5 +303,222 @@ mod tests {
             }
         }
         let _: Credentials = P.into();
+    }
+
+    // ---- token cache and token source ----
+    use crate::Sdk;
+    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    use std::time::{Duration, SystemTime};
+
+    fn tok(v: &str, ttl: Duration) -> Token {
+        Token {
+            value: v.into(),
+            expires_at: SystemTime::now() + ttl,
+        }
+    }
+
+    #[tokio::test]
+    async fn fresh_token_is_cached() {
+        let cache = TokenCache::new();
+        let n = AtomicUsize::new(0);
+        for _ in 0..2 {
+            let v = cache
+                .get(|| async {
+                    n.fetch_add(1, SeqCst);
+                    Ok(tok("t", Duration::from_secs(3600)))
+                })
+                .await
+                .unwrap();
+            assert_eq!(v, "t");
+        }
+        assert_eq!(n.load(SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn token_inside_margin_is_used_then_refreshed() {
+        let cache = TokenCache::new();
+        let n = AtomicUsize::new(0);
+        for want in ["t1", "t2"] {
+            let v = cache
+                .get(|| async {
+                    let i = n.fetch_add(1, SeqCst) + 1;
+                    Ok(tok(&format!("t{i}"), Duration::from_secs(60)))
+                })
+                .await
+                .unwrap();
+            assert_eq!(v, want);
+        }
+        assert_eq!(n.load(SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn concurrent_gets_share_one_refresh() {
+        let cache = TokenCache::new();
+        let n = AtomicUsize::new(0);
+        let one = || async {
+            cache
+                .get(|| async {
+                    n.fetch_add(1, SeqCst);
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                    Ok(tok("shared", Duration::from_secs(3600)))
+                })
+                .await
+        };
+        let rs = futures_join(16, one).await;
+        assert!(rs.iter().all(|r| r.as_deref().unwrap() == "shared"));
+        assert_eq!(n.load(SeqCst), 1);
+    }
+
+    // Polls `n` futures concurrently on the current task (no futures-util).
+    async fn futures_join<F, Fut, T>(n: usize, f: F) -> Vec<T>
+    where
+        F: Fn() -> Fut,
+        Fut: Future<Output = T>,
+    {
+        let mut futs: Vec<Pin<Box<Fut>>> = (0..n).map(|_| Box::pin(f())).collect();
+        let mut out: Vec<Option<T>> = (0..n).map(|_| None).collect();
+        std::future::poll_fn(|cx| {
+            let mut pending = false;
+            for (fut, slot) in futs.iter_mut().zip(out.iter_mut()) {
+                if slot.is_none() {
+                    match fut.as_mut().poll(cx) {
+                        std::task::Poll::Ready(v) => *slot = Some(v),
+                        std::task::Poll::Pending => pending = true,
+                    }
+                }
+            }
+            if pending {
+                std::task::Poll::Pending
+            } else {
+                std::task::Poll::Ready(())
+            }
+        })
+        .await;
+        out.into_iter().map(Option::unwrap).collect()
+    }
+
+    #[tokio::test]
+    async fn waiters_share_the_error() {
+        let cache = TokenCache::new();
+        let n = AtomicUsize::new(0);
+        let rs = futures_join(8, || {
+            cache.get(|| async {
+                n.fetch_add(1, SeqCst);
+                tokio::time::sleep(Duration::from_millis(30)).await;
+                Err(Error::Usage("nope".into()))
+            })
+        })
+        .await;
+        assert!(
+            rs.iter()
+                .all(|r| matches!(r, Err(Error::Credentials { .. })))
+        );
+        assert_eq!(n.load(SeqCst), 1);
+    }
+
+    #[derive(Clone)]
+    struct Buf(Arc<std::sync::Mutex<Vec<u8>>>);
+    impl std::io::Write for Buf {
+        fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(b);
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn alive_token_survives_failed_refresh() {
+        let buf = Buf(Arc::default());
+        let b = buf.clone();
+        let sub = tracing_subscriber::fmt()
+            .with_writer(move || b.clone())
+            .with_ansi(false)
+            .finish();
+        let _g = tracing::subscriber::set_default(sub);
+        let cache = TokenCache::new();
+        cache
+            .get(|| async { Ok(tok("old", Duration::from_secs(120))) })
+            .await
+            .unwrap();
+        let v = cache
+            .get(|| async { Err(Error::Usage("boom".into())) })
+            .await
+            .unwrap();
+        assert_eq!(v, "old");
+        let log = String::from_utf8(buf.0.lock().unwrap().clone()).unwrap();
+        assert_eq!(log.matches("IAM token refresh failed").count(), 1, "{log}");
+        assert!(log.contains("WARN") && !log.contains("old"), "{log}");
+    }
+
+    #[tokio::test]
+    async fn expired_token_and_failed_refresh_is_error() {
+        use std::error::Error as _;
+        let cache = TokenCache::new();
+        cache
+            .get(|| async {
+                Ok(Token {
+                    value: "dead".into(),
+                    expires_at: SystemTime::now() - Duration::from_secs(1),
+                })
+            })
+            .await
+            .unwrap();
+        let e = cache
+            .get(|| async { Err(Error::Usage("boom".into())) })
+            .await
+            .unwrap_err();
+        assert!(matches!(e, Error::Credentials { .. }));
+        assert_eq!(e.source().unwrap().to_string(), "boom");
+    }
+
+    #[tokio::test]
+    async fn cancelled_owner_does_not_break_waiters() {
+        let cache = Arc::new(TokenCache::new());
+        let c = cache.clone();
+        let owner = tokio::spawn(async move { c.get(std::future::pending::<Result<Token>>).await });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let c = cache.clone();
+        let second = tokio::spawn(async move {
+            c.get(|| async { Ok(tok("second", Duration::from_secs(3600))) })
+                .await
+        });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        owner.abort();
+        assert_eq!(second.await.unwrap().unwrap(), "second");
+    }
+
+    #[tokio::test]
+    async fn custom_provider_errors_become_credentials() {
+        use std::error::Error as _;
+        struct P(bool);
+        impl CredentialsProvider for P {
+            async fn get_token(&self) -> Result<String> {
+                Err(if self.0 {
+                    Error::credentials("own")
+                } else {
+                    Error::Usage("x".into())
+                })
+            }
+        }
+        let sdk = Sdk { _private: () };
+        let src = TokenSource::new(&P(false).into());
+        let e = src.token(&sdk).await.unwrap_err();
+        assert!(matches!(e, Error::Credentials { .. }));
+        assert_eq!(e.source().unwrap().to_string(), "x");
+        let src = TokenSource::new(&P(true).into());
+        let e = src.token(&sdk).await.unwrap_err();
+        assert!(matches!(&e, Error::Credentials { message, .. } if message == "own"));
+        assert_eq!(format!("{src:?}"), "Custom");
+    }
+
+    #[tokio::test]
+    async fn static_source_returns_token_and_hides_it() {
+        let src = TokenSource::new(&iam_token("secret-2"));
+        assert_eq!(src.token(&Sdk { _private: () }).await.unwrap(), "secret-2");
+        assert_eq!(format!("{src:?}"), "IamToken");
+        let d = format!("{:?}", tok("secret-3", Duration::from_secs(1)));
+        assert!(!d.contains("secret-3"), "{d}");
     }
 }
