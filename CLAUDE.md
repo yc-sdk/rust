@@ -55,7 +55,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - Versions stay 0.x with no API stability promise (spec §9): the SDK is generated over someone
   else's API. A release with a breaking change bumps the minor (`0.x` → `0.(x+1)`), any other
   release bumps the patch.
-- Shared package fields (`version`, `edition`, `license`, `repository`, `rust-version`) live in
+- Shared package fields (`version`, `edition`, `license`, `repository`, `rust-version`, `keywords`) live in
   `[workspace.package]`; crates inherit them with `<field>.workspace = true`.
 - Every crate under `crates/` has a `README.md`, plus a `LICENSE` and a `NOTICE` that are copies of
   the root files (keep them identical), `categories = ["api-bindings"]`, and lists `LICENSE` and
