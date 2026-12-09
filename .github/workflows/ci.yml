@@ -58,3 +58,13 @@ jobs:
       - uses: taiki-e/install-action@cargo-hack
       - uses: Swatinem/rust-cache@v2
       - run: cargo hack check --workspace --each-feature --no-dev-deps
+
+  # Permissive licenses only; no OpenSSL (rustls is the only TLS stack).
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: taiki-e/install-action@cargo-deny
+      - run: cargo deny --locked check licenses bans
