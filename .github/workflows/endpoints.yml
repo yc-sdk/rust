@@ -1,0 +1,29 @@
+name: Endpoints
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: endpoints
+  cancel-in-progress: false
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo run --locked -p yc-sdk-codegen -- harvest
+      - run: cargo run --locked -p yc-sdk-codegen
+      - name: Diff
+        if: always()
+        run: |
+          { echo '```text'; git diff --stat; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

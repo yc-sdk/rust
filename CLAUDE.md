@@ -36,10 +36,15 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - `cargo clippy --all-targets -- -D warnings`: lint; CI fails on any warning
 - `cargo test`: unit, integration and doc tests of the whole workspace
 - `cargo +1.98 check --all-targets`: MSRV check (`rustup toolchain install 1.98 --profile minimal`)
-- `cargo run -p yc-sdk-codegen`: regenerate `crates/yc-sdk-*/` and `crates/yc-sdk/src/generated/`
-  from `cloudapi/` (needs `rustfmt`); CI fails if the committed output differs. It deletes and
-  rewrites those directories (the `yc-sdk-` prefix is reserved for generated crates). Then run any
-  cargo command (e.g. `cargo check`) and commit `Cargo.lock` too, or CI fails at `--locked`
+- `cargo run -p yc-sdk-codegen`: regenerate `crates/yc-sdk-*/`, `crates/yc-sdk/src/generated/`
+  and `crates/yc-sdk/src/endpoints/data.rs` from `cloudapi/` and `tools/codegen/endpoints/*.json`
+  (needs `rustfmt`); CI fails if the committed output differs. It deletes and rewrites the
+  directories and overwrites `data.rs` (the `yc-sdk-` prefix is reserved for generated crates).
+  Then run any cargo command (e.g. `cargo check`) and commit `Cargo.lock` too, or CI fails at
+  `--locked`
+- `cargo run -p yc-sdk-codegen -- harvest`: refresh `tools/codegen/endpoints/harvested.json` from
+  the network (go-sdk endpoint map, `ApiEndpointService.List`) and run the probe gate; regenerate
+  afterwards
 
 ## Conventions
 
@@ -60,7 +65,9 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - `Cargo.lock` is committed. There is no `rust-toolchain.toml`: CI uses current stable plus the pinned MSRV.
 - Runtime dependencies of published crates are limited by spec §8.1; do not add others.
   Dev-dependencies and the unpublished generator are not covered.
-- Generated code (`crates/yc-sdk-*/`, `crates/yc-sdk/src/generated/`, produced by `tools/codegen`)
-  is committed and never edited by hand: change the generator, regenerate, commit both. Hand-written
+- Generated code (`crates/yc-sdk-*/`, `crates/yc-sdk/src/generated/`,
+  `crates/yc-sdk/src/endpoints/data.rs`, produced by `tools/codegen`) is committed and never edited
+  by hand: change the generator, regenerate, commit both. `tools/codegen/endpoints/overrides.json`
+  is edited by hand, `harvested.json` only by the harvest. Hand-written
   core modules must not be named `operation`, `endpoint`, `iam`, `google` or `generated`.
 - Commit messages follow Conventional Commits.

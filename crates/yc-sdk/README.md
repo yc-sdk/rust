@@ -26,10 +26,10 @@ tokens of a custom provider.
 Create one `Sdk` per tokio runtime and clone it: a clone is cheap (`Arc` inside). The `Sdk` owns the state that
 clients share: the cache of gRPC channels (one per address), the cache of endpoint discovery and
 the cached IAM token. Several `Sdk` values mean several connections, repeated discovery requests
-and repeated token exchanges. The SDK has no timers or background refresh. Each gRPC channel has
+and repeated token exchanges. The SDK has no timers or background refresh; its only background work of its own is the endpoint discovery request, which runs to completion even if the call that started it is cancelled. Each gRPC channel has
 a tonic connection task that lives on the runtime where the channel was first used, as long as the
 `Sdk` lives, and a cached channel does not survive that runtime. Dropping the last copy releases
-everything.
+everything, once any discovery in flight finishes (at most 30 s).
 
 ## Endpoints
 

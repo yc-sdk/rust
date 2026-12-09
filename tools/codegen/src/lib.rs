@@ -1,11 +1,14 @@
 //! Generator of the `yc-sdk-*` crates from the cloudapi protos (spec: subproject 2).
 
 pub mod client;
+pub mod endpoints;
 pub mod features;
+pub mod harvest;
 pub mod input;
 pub mod layout;
 pub mod model;
 pub mod names;
+pub mod probe;
 pub mod scaffold;
 #[cfg(test)]
 mod testing;
@@ -26,24 +29,38 @@ use crate::types::TypeIndex;
 
 /// Generates everything from `root/cloudapi` into `root/crates`; returns the number of files written.
 pub fn run(root: &Path, version: &str) -> Result<usize, String> {
-    let cloudapi = root.join("cloudapi");
-    let mut files = input::proto_files(&cloudapi)?;
-    // No Yandex proto imports it, but core needs it for `ErrorDetail`.
-    files.push("google/rpc/error_details.proto".into());
-    let pool = input::compile(
-        &[cloudapi.clone(), cloudapi.join("third_party/googleapis")],
-        &files,
-    )?;
+    let pool = compile_cloudapi(root)?;
     let read = |name: &str| fs::read_to_string(root.join(name)).map_err(|e| format!("{name}: {e}"));
     let inputs = Inputs {
         version,
         license: &read("LICENSE")?,
         notice: &read("NOTICE")?,
     };
-    let output = generate(&pool, &inputs)?;
+    let mut output = generate(&pool, &inputs)?;
+    // Hand-written file made generated; `write` overwrites it, `rustfmt` formats it.
+    output.insert(
+        "crates/yc-sdk/src/endpoints/data.rs".into(),
+        endpoints::generate(
+            &pool,
+            &read("tools/codegen/endpoints/overrides.json")?,
+            &read("tools/codegen/endpoints/harvested.json")?,
+        )?,
+    );
     write(root, &output)?;
     rustfmt(root, &output)?;
     Ok(output.len())
+}
+
+/// Compiles all protos of `root/cloudapi` (plus `google/rpc/error_details.proto`).
+pub fn compile_cloudapi(root: &Path) -> Result<DescriptorPool, String> {
+    let cloudapi = root.join("cloudapi");
+    let mut files = input::proto_files(&cloudapi)?;
+    // No Yandex proto imports it, but core needs it for `ErrorDetail`.
+    files.push("google/rpc/error_details.proto".into());
+    input::compile(
+        &[cloudapi.clone(), cloudapi.join("third_party/googleapis")],
+        &files,
+    )
 }
 
 /// What goes into every crate besides the protos.
