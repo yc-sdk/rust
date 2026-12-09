@@ -41,3 +41,34 @@ pub fn pool_with(extra: &[(&str, &str)]) -> Result<DescriptorPool, String> {
 pub fn groups(pool: &DescriptorPool) -> BTreeMap<Loc, Vec<FileDescriptor>> {
     crate::groups(pool).unwrap()
 }
+
+/// Plaintext gRPC server on `127.0.0.1:0`: every path answers trailers-only with the status from
+/// `codes` (UNIMPLEMENTED, 12, for a path not in the map). Returns `127.0.0.1:PORT`.
+pub async fn grpc_server(
+    codes: std::collections::HashMap<String, i32>,
+) -> (String, tokio::task::JoinHandle<()>) {
+    use axum::http::{Request, Response};
+    let codes = std::sync::Arc::new(codes);
+    let app = axum::Router::new().fallback(move |req: Request<axum::body::Body>| {
+        let code = codes.get(req.uri().path()).copied().unwrap_or(12);
+        async move {
+            Response::builder()
+                .status(200)
+                .header("content-type", "application/grpc")
+                .header("grpc-status", code.to_string())
+                .body(axum::body::Body::empty())
+                .unwrap()
+        }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap().to_string();
+    let server = tonic::transport::Server::builder()
+        .add_routes(tonic::service::Routes::from(app))
+        .serve_with_incoming(tokio_stream::wrappers::TcpListenerStream::new(listener));
+    (
+        addr,
+        tokio::spawn(async move {
+            let _ = server.await;
+        }),
+    )
+}
