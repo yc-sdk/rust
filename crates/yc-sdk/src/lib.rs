@@ -21,6 +21,7 @@ mod retry;
 mod sdk;
 mod single_flight;
 mod stream;
+mod telemetry;
 
 /// Deadline of internal calls (token exchange, endpoint discovery).
 pub(crate) const INTERNAL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);

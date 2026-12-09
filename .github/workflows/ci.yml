@@ -32,6 +32,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      - run: cargo test --locked -p yc-sdk --features opentelemetry
 
   # Keep the toolchain in sync with rust-version in the root Cargo.toml.
   msrv:

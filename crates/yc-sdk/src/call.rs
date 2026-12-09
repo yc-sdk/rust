@@ -10,11 +10,13 @@ use tonic::codec::{Codec, DecodeBuf, Decoder, EncodeBuf, Encoder};
 use tonic::metadata::{Ascii, MetadataKey, MetadataMap, MetadataValue};
 use tonic::transport::Channel;
 use tonic::{Request, Status, Streaming};
+use tracing::{Instrument, Span};
 
 use crate::__private::{CallOptions, RequestStream};
 use crate::channels::Entry;
 use crate::error::{CallInfo, api_deadline, api_error, api_internal};
 use crate::retry;
+use crate::telemetry;
 use crate::{BoxStream, Code, Error, INTERNAL_TIMEOUT, Result, Sdk, stream};
 
 /// Passes message bytes through as they are, both ways.
@@ -147,11 +149,18 @@ struct Prepared {
     metadata: MetadataMap,
     /// Known before anything can fail, so that every later error carries the request id.
     info: CallInfo,
+    /// The span of the whole call.
+    span: Span,
 }
 
 fn prepare(sdk: &Sdk, path: &'static str, o: &CallOptions, unary: bool) -> Result<Prepared> {
+    let span = telemetry::rpc_span(path);
     let deadline = o.timeout.map(|t| Instant::now() + t);
-    let metadata = build_metadata(&sdk.0.headers, o, unary)?;
+    #[cfg_attr(not(feature = "opentelemetry"), allow(unused_mut))]
+    let mut metadata = build_metadata(&sdk.0.headers, o, unary)?;
+    // The last layer of the metadata (design 4.2 p. 3).
+    #[cfg(feature = "opentelemetry")]
+    telemetry::inject(&span, &mut metadata);
     let request_id = metadata
         .get("x-request-id")
         .and_then(|v| v.to_str().ok())
@@ -166,7 +175,20 @@ fn prepare(sdk: &Sdk, path: &'static str, o: &CallOptions, unary: bool) -> Resul
         deadline,
         metadata,
         info,
+        span,
     })
+}
+
+/// The code a call ended with, for the span.
+fn code_of(e: &Error) -> Code {
+    match e {
+        Error::Api(a) => a.code,
+        _ => Code::Unknown,
+    }
+}
+
+fn record<T>(span: &Span, r: &Result<T>) {
+    telemetry::record_result(span, r.as_ref().err().map_or(Code::Ok, code_of));
 }
 
 /// Awaits `work` until the deadline, if there is one; `None` if it passed first.
@@ -182,14 +204,20 @@ async fn connect(
     sdk: &Sdk,
     path: &'static str,
     route: Route<'_>,
-    metadata: &mut MetadataMap,
-    info: &mut CallInfo,
+    p: &mut Prepared,
 ) -> Result<Entry> {
+    let Prepared {
+        metadata,
+        info,
+        span,
+        ..
+    } = p;
     let inner = &sdk.0;
     let (address, discovery) = match route {
         Route::Resolve => (inner.resolver.resolve(sdk, path).await?, false),
         Route::Direct { address, discovery } => (address.to_owned(), discovery),
     };
+    telemetry::record_address(span, &address);
     info.endpoint = address;
     if needs_auth(path) {
         let token = inner.credentials.token(sdk).await?;
@@ -233,16 +261,15 @@ pub(crate) async fn unary_raw(
     o: CallOptions,
     route: Route<'_>,
 ) -> Result<(Bytes, CallInfo)> {
-    let Prepared {
-        deadline,
-        mut metadata,
-        mut info,
-    } = prepare(sdk, path, &o, true)?;
-    let work = attempts(sdk, path, body, route, &mut metadata, deadline, &mut info);
-    match until(deadline, work).await {
-        Some(r) => r.map(|bytes| (bytes, info)),
-        None => Err(api_deadline(&info)),
-    }
+    let mut p = prepare(sdk, path, &o, true)?;
+    let (span, deadline) = (p.span.clone(), p.deadline);
+    let work = attempts(sdk, path, body, route, &mut p);
+    let r = match until(deadline, work.instrument(span.clone())).await {
+        Some(r) => r.map(|bytes| (bytes, p.info)),
+        None => Err(api_deadline(&p.info)),
+    };
+    record(&span, &r);
+    r
 }
 
 async fn attempts(
@@ -250,11 +277,10 @@ async fn attempts(
     path: &'static str,
     body: Bytes,
     route: Route<'_>,
-    metadata: &mut MetadataMap,
-    deadline: Option<Instant>,
-    info: &mut CallInfo,
+    p: &mut Prepared,
 ) -> Result<Bytes> {
-    let entry = connect(sdk, path, route, metadata, info).await?;
+    let entry = connect(sdk, path, route, p).await?;
+    let (metadata, deadline) = (&p.metadata, p.deadline);
     let grpc = entry.grpc();
     let attempt = || {
         let mut grpc = grpc.clone();
@@ -271,7 +297,7 @@ async fn attempts(
     };
     retry::run(sdk.0.retry.get(path), &entry.budget, attempt)
         .await
-        .map_err(|s| api_error(&s, info, None))
+        .map_err(|s| api_error(&s, &p.info, None))
 }
 
 /// Opens a streaming call: a single attempt under the deadline, never retried.
@@ -284,8 +310,9 @@ async fn open<T, Fut>(
 where
     Fut: Future<Output = std::result::Result<T, Status>>,
 {
+    let (span, deadline) = (p.span.clone(), p.deadline);
     let work = async {
-        let entry = connect(sdk, path, Route::Resolve, &mut p.metadata, &mut p.info).await?;
+        let entry = connect(sdk, path, Route::Resolve, p).await?;
         let mut grpc = entry.grpc();
         grpc.ready()
             .await
@@ -295,9 +322,13 @@ where
             .await
             .map_err(|s| api_error(&map_status(s, p.deadline), &p.info, None))
     };
-    until(p.deadline, work)
+    let r = until(deadline, work.instrument(span.clone()))
         .await
-        .unwrap_or_else(|| Err(api_deadline(&p.info)))
+        .unwrap_or_else(|| Err(api_deadline(&p.info)));
+    if r.is_err() {
+        record(&span, &r);
+    }
+    r
 }
 
 /// Reads a response stream until it ends, fails or the deadline passes; after that it is over.
@@ -311,19 +342,25 @@ fn read<Res: prost::Message + Default + Send + 'static>(
         headers: MetadataMap,
         deadline: Option<Instant>,
         info: CallInfo,
+        /// Lives as long as the stream: closes when it ends, fails or is dropped.
+        span: Span,
     }
     let reader = Reader {
         rs,
         headers,
         deadline: p.deadline,
         info: p.info,
+        span: p.span,
     };
     stream::unfold(Some(reader), |r| async move {
         let mut r = r?;
-        let next = until(r.deadline, r.rs.message()).await;
+        let next = until(r.deadline, r.rs.message().instrument(r.span.clone())).await;
         let item = match next {
             None => Err(api_deadline(&r.info)),
-            Some(Ok(None)) => return None,
+            Some(Ok(None)) => {
+                telemetry::record_result(&r.span, Code::Ok);
+                return None;
+            }
             Some(Ok(Some(b))) => match decode::<Res>(b, &r.info) {
                 Ok(m) => return Some((Ok(m), Some(r))),
                 Err(e) => Err(e),
@@ -334,6 +371,9 @@ fn read<Res: prost::Message + Default + Send + 'static>(
                 Some(&r.headers),
             )),
         };
+        if let Err(e) = &item {
+            telemetry::record_result(&r.span, code_of(e));
+        }
         Some((item, None))
     })
 }
@@ -406,7 +446,9 @@ pub(crate) async fn client_streaming<
         .await
     })
     .await?;
-    decode(res.into_inner(), &p.info)
+    let r = decode(res.into_inner(), &p.info);
+    record(&p.span, &r);
+    r
 }
 
 pub(crate) fn decode<Res: prost::Message + Default>(bytes: Bytes, info: &CallInfo) -> Result<Res> {
