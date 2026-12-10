@@ -11,6 +11,9 @@ keywords.workspace = true
 categories = ["api-bindings"]
 include = ["src/**", "README.md", "LICENSE", "NOTICE"]
 
+[package.metadata.cargo-semver-checks.lints]
+workspace = true
+
 [lib]
 doctest = false
 
