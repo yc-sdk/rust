@@ -1,34 +1,28 @@
 # Releasing
 
-Runbook for the repo owner. The first release is `0.1.0-rc.0` (token), then Trusted Publishing is
-configured, then `0.1.0` goes out through OIDC. All 58 crates share one version.
+Runbook for the repo owner. Releases are automatic: `release.yml` runs every Tuesday at 06:00 UTC
+(and on demand) and publishes all 58 crates under one version through Trusted Publishing. You step
+in only when a new crate appears (see "New crate") or a run fails (see "When a run fails").
 
-`release.yml` (`workflow_dispatch`, `main` only) runs `ci` -> `smoke` -> `publish`. `publish` verifies
-all crates (`cargo package --workspace`), publishes them in dependency order with
-`.github/scripts/publish.sh` (skips versions already in the index, waits out 429 and index lag), then
-tags `v<version>`. It uses the repo secret `CARGO_REGISTRY_TOKEN` if set, otherwise a Trusted
-Publishing token from `rust-lang/crates-io-auth-action`.
+A run does this, in order:
+
+1. `prepare`: moves the `cloudapi` submodule to its latest `v*` tag, refreshes the endpoint map
+   (`harvest`, with the probe gate), regenerates the crates. If nothing changed in `crates/` or the
+   root `Cargo.toml` since the tag `v<current version>`, it ends successfully with "nothing to
+   release". Otherwise it picks the version (see "How the version is chosen"), runs `bump.sh`, writes
+   the release notes and pushes the commit `chore(release): v<new>` to the branch `release/next`.
+2. `ci`, `smoke` (live, against Yandex Cloud) and `verify` (`cargo package --workspace` with
+   verification, no secrets) run on that exact commit, with lint switched off.
+3. `promote`: fast-forwards `main` to the commit and pushes the tag `v<new>` in one atomic push. If
+   `main` moved meanwhile, the push is rejected and the run fails; next week's run starts again.
+4. `publish`: `.github/scripts/publish.sh` through a Trusted Publishing token (two attempts, the
+   second with a fresh token; versions already in the index are skipped).
+5. `release`: creates the GitHub Release `v<new>` from the notes. It is the changelog; there is no
+   `CHANGELOG.md`.
 
 ## One-time setup
 
-0. Check that the names are free. crates.io treats `-` and `_` as the same name, so check both
-   spellings; every line of output is a problem (anything but 404 means taken or a lookup failure).
-   Stop and rename before rc.0 if a name is taken. Repeat right before rc.0.
-
-   ```sh
-   for c in $(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.publish != []) | .name'); do
-     for n in "$c" "$(echo "$c" | tr - _)"; do
-       code=$(curl -s -o /dev/null -w '%{http_code}' -A yc-sdk-release "https://index.crates.io/$(echo "$n" | cut -c1-2)/$(echo "$n" | cut -c3-4)/$n")
-       [ "$code" = 404 ] || echo "$n: $code"
-     done
-   done
-   ```
-
-1. crates.io: sign in with GitHub as the owner; the account needs a verified email (otherwise
-   publishing is rejected). Create an API token with scopes `publish-new`, `publish-update`, crate
-   pattern `yc-sdk*`, expiry 7 days, and save it as the repo secret `CARGO_REGISTRY_TOKEN`. Optionally email `help@crates.io` to raise the new-crate rate limit for the
-   58 crates of the family; otherwise rc.0 takes about 9 hours (see "Rate limits").
-2. Yandex Cloud: a folder with spare quota `vpc.networks.count` (default 2 per cloud; shared with the
+1. Yandex Cloud: a folder with spare quota `vpc.networks.count` (default 2 per cloud; shared with the
    js SDK smoke, so keep room for both). A service account with the role `vpc.privateAdmin` on the
    folder, and an authorized key:
 
@@ -38,88 +32,81 @@ Publishing token from `rust-lang/crates-io-auth-action`.
 
    Put the whole `key.json` into the repo secret `YC_SA_KEY` and the folder ID into the repo variable
    `YC_FOLDER_ID`.
-3. Run `smoke.yml` manually (Actions -> Smoke -> Run workflow). It must be green.
+2. Trusted Publishing is already configured on every existing crate (`release.yml` of `yc-sdk/rust`,
+   `trustpub_only` on). There is no crates.io token in the repo secrets, and there must not be one.
 
-## First release: 0.1.0-rc.0
+## Running it by hand
 
-4. Open the bump PR to `0.1.0-rc.0` (see "Every later release"), merge it, then run `release.yml` from
-   `main`. Without a raised limit `publish` hits the 6 hour job limit: use "Re-run failed jobs"; it
-   restarts only `publish` and continues where it stopped (the token lives 7 days, enough for both
-   runs).
-5. Configure Trusted Publishing for every crate and forbid token publishing (`trustpub_only`). Create a
-   fresh crates.io token with only the `trusted-publishing` scope, crate pattern `yc-sdk*`, expiry 1
-   day (the step-1 token cannot be read back from the secret), and set `TOKEN` to it. A repeated `POST` creates a duplicate configuration, so after a
-   failure re-run the loop only for the crates printed as `FAILED`.
+Actions -> Release -> Run workflow.
+
+- From `main`: a real release, the same as the scheduled one.
+- From another pushed branch, or with `dry_run` ticked: a trial run. It does everything up to and
+  including `ci`, `smoke` and `verify`, and pushes `release/next`. It does not run `promote`,
+  `publish` or `release`: no `main`, tag, crates.io or GitHub Release changes. Read the run summary
+  for the chosen version, its reasons and the notes.
+
+The branch must be pushed, and the bot never changes `.github/workflows/`: `GITHUB_TOKEN` cannot
+push a commit whose workflow files differ from every branch tip. Runs are queued (concurrency group
+`release`), trial runs included.
+
+## How the version is chosen
+
+All crates share one version. `next-version.sh` compares the regenerated tree with the last release
+and picks a minor (`0.x` -> `0.(x+1)`) if any of these holds, otherwise a patch:
+
+- `cargo-semver-checks` finds a breaking change in a crate (against its published version);
+- `rust-version` in the root `Cargo.toml` differs from the last release;
+- a crate that was in the last release is gone (its folder left cloudapi);
+- the non-`yc-sdk*` normal dependencies of a crate changed (name or version requirement).
+
+New fields in messages and new enum values in the protos are not breaking: they ship in patches,
+which is why README tells users to build messages with `..Default::default()` and to keep a `_` arm
+when matching enums. A failure of `cargo-semver-checks` itself fails the run; it never turns into a
+minor.
+
+To raise the MSRV, open a PR that changes `rust-version` in all four places listed in `CLAUDE.md`;
+the next release then becomes a minor on its own.
+
+## New crate
+
+Trusted Publishing cannot create a crate, so when cloudapi gains a service folder, `prepare` fails
+and the run summary lists the new crates and points here. Reserve each name once, locally:
+
+1. On crates.io create a token with the scopes `publish-new` and `trusted-publishing`, crate
+   pattern `yc-sdk*`, expiry 1 day.
+2. Run:
 
    ```sh
-   TOKEN=...   # the new token with only the trusted-publishing scope
-   for c in $(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.publish != []) | .name'); do
-     curl -sSf -A yc-sdk-release -H "Authorization: $TOKEN" -H 'Content-Type: application/json' \
-       -X POST https://crates.io/api/v1/trusted_publishing/github_configs \
-       -d "{\"github_config\":{\"crate\":\"$c\",\"repository_owner\":\"yc-sdk\",\"repository_name\":\"rust\",\"workflow_filename\":\"release.yml\",\"environment\":null}}" > /dev/null \
-     && curl -sSf -A yc-sdk-release -H "Authorization: $TOKEN" -H 'Content-Type: application/json' \
-       -X PATCH "https://crates.io/api/v1/crates/$c" -d '{"crate":{"trustpub_only":true}}' > /dev/null \
-     && echo "ok $c" || echo "FAILED $c"
-     sleep 1
-   done
+   CARGO_REGISTRY_TOKEN=<token> sh .github/scripts/reserve.sh yc-sdk-<name> ...
    ```
 
-   Then check the result in the crates.io UI on one crate (Settings -> Trusted Publishing).
-6. Delete the repo secret `CARGO_REGISTRY_TOKEN` and revoke both tokens (step 1 and step 5) on crates.io. From now on
-   `release.yml` publishes through OIDC.
+   For each crate it publishes an empty placeholder `0.0.0` (the real crate depends on the next
+   release of `yc-sdk`, which is not on crates.io yet; nobody resolves `0.0.0` over a real
+   release), creates the Trusted Publishing configuration for `release.yml` and sets
+   `trustpub_only`. It prints `exists`, `ok` or `FAILED` per crate and is safe to repeat. Try it
+   first with `--dry-run` (no token needed).
+3. Revoke the token on crates.io.
+4. Re-run the failed workflow (Actions -> Release -> Re-run failed jobs, or Run workflow again).
 
-## 0.1.0
+## When a run fails
 
-7. Open the bump PR to `0.1.0`, merge it, run `release.yml` from `main`. Trusted Publishing is not
-   subject to the new-crate rate limit: it takes minutes. All publishes share one 30-minute OIDC token;
-   an auth failure after about 30 minutes means it expired: use "Re-run failed jobs" (published crates
-   are skipped).
-8. Acceptance (master spec §9), by hand. In a clean directory:
+GitHub emails the failure of a scheduled run to whoever last edited the `cron` line, that is the
+owner.
 
-   ```sh
-   cargo new try-yc-sdk && cd try-yc-sdk
-   cargo add yc-sdk yc-sdk-vpc futures-util
-   cargo add tokio --features macros,rt-multi-thread
-   # put the README quickstart into src/main.rs
-   YC_FOLDER_ID=<folder id> YC_SERVICE_ACCOUNT_KEY_FILE=key.json cargo run
-   cargo tree -e normal | grep -E 'openssl|native-tls' || echo "no openssl/native-tls"
-   ```
+| Failed | State | What to do |
+| --- | --- | --- |
+| `prepare` (probe gate, semver-checks, new crate, no tag `v<current>`) | Nothing, maybe `release/next` | Read the summary; fix, then re-run or wait a week |
+| `ci`, `smoke`, `verify` | `main` untouched | Fix in a PR; the next run rebuilds |
+| `promote` (`main` moved) | Nothing | Nothing; the next run starts from the new `main` |
+| `publish` midway | `main` and the tag are at the new version, some crates published | Re-run failed jobs: published crates are skipped |
+| `release` | Everything published | Re-run failed jobs |
 
-   The quickstart must run with real credentials and the last line must print
-   `no openssl/native-tls`. Check that docs.rs built `yc-sdk`, `yc-sdk-vpc` and the largest crate,
-   `yc-sdk-mdb`.
+There are no automatic retries of `ci` or `smoke`: a Yandex Cloud hiccup looks like a real failure,
+and retries hide flaky tests. A published version cannot be republished: fix a bug in a released
+version with a new version (yank by hand if needed).
 
-## Every later release
-
-1. Bump PR (generator and `Cargo.lock` must stay consistent, CI gates it):
-   - set `version` in `[workspace.package]` of the root `Cargo.toml`;
-   - rewrite the `=` pins in the generated manifests (the workspace does not resolve until they
-     match; `\Q...\E` makes the dots literal), e.g. for `0.0.0` -> `0.1.0-rc.0`:
-     `perl -pi -e 's/"=\Q0.0.0\E"/"=0.1.0-rc.0"/g' crates/yc-sdk-*/Cargo.toml`;
-   - `cargo run -p yc-sdk-codegen` (must reproduce exactly these files);
-   - `cargo check` and commit `Cargo.lock`;
-   - set the `yc-sdk` and `yc-sdk-vpc` requirements in `examples/Cargo.toml` to `"0.1.0-rc.0"` (the
-     new version).
-
-   The generation gate in `ci.yml` catches a missed pin. Step 5 of `consumer.sh` catches an
-   `examples` requirement that does not match the new version (an incompatible one); a compatible
-   stale one (e.g. `"0.1.0"` with V = 0.1.1) passes and is harmless. A breaking change
-   bumps the minor (`0.x` -> `0.(x+1)`), anything else the patch.
-2. Merge, then run `release.yml` from `main` (Actions -> Release -> Run workflow).
-3. If a job fails midway, use "Re-run failed jobs": green `ci` and `smoke` are not repeated, and
-   `publish.sh` skips what is already published; an existing tag `v<version>` is left alone. A version
-   cannot be republished: a bug in a released version is fixed by a new version (yank by hand if
-   needed).
-
-Locally, `sh .github/scripts/publish.sh --dry-run` prints the order and `skip`/`publish` for each
-crate without publishing.
-
-## Rate limits
-
-New crates: 5 at once, then 1 per 10 minutes, so 58 new crates take about 9 hours, longer than the
-6 hour job limit; hence two runs for rc.0. Publishing with a Trusted Publishing token is not
-rate-limited. The token lives 30 minutes; that is why `publish` verifies all crates before obtaining
-it and publishes with `--no-verify`.
+GitHub disables a `schedule` after 60 days without commits in a public repo. The pipeline commits
+nearly every week, so this happens only if cloudapi stays quiet that long; re-enable it in Actions.
 
 ## Leaked networks
 
