@@ -46,8 +46,9 @@ Actions -> Release -> Run workflow.
   for the chosen version, its reasons and the notes.
 
 The branch must be pushed, and the bot never changes `.github/workflows/`: `GITHUB_TOKEN` cannot
-push a commit whose workflow files differ from every branch tip. Runs are queued (concurrency group
-`release`), trial runs included.
+push a commit whose workflow files differ from every branch tip. Runs share the concurrency group
+`release` and GitHub keeps only one pending run in it, so a dry run queued behind a running release
+cancels a pending scheduled run (cancelled runs send no failure email).
 
 ## How the version is chosen
 
@@ -86,7 +87,7 @@ and the run summary lists the new crates and points here. Reserve each name once
    `trustpub_only`. It prints `exists`, `ok` or `FAILED` per crate and is safe to repeat. Try it
    first with `--dry-run` (no token needed).
 3. Revoke the token on crates.io.
-4. Re-run the failed workflow (Actions -> Release -> Re-run failed jobs, or Run workflow again).
+4. Run the workflow again (Actions -> Release -> Run workflow), not "Re-run": a re-run reuses the old commit.
 
 ## When a run fails
 
@@ -95,8 +96,11 @@ owner.
 
 | Failed | State | What to do |
 | --- | --- | --- |
-| `prepare` (probe gate, semver-checks, new crate, no tag `v<current>`) | Nothing, maybe `release/next` | Read the summary; fix, then re-run or wait a week |
-| `ci`, `smoke`, `verify` | `main` untouched | Fix in a PR; the next run rebuilds |
+| `prepare` (probe gate, semver-checks, new crate, no tag `v<current>`) | Nothing, maybe `release/next` | Read the summary; fix in a PR, then Run workflow (a re-run reuses the old commit and never sees the fix) or wait a week |
+| `prepare`: probe gate (summary says "harvest failed") | Nothing | The failing services are in the `prepare` step log (the gate names `overrides.json` `prefixes`/`unreachable`); add them to `tools/codegen/endpoints/overrides.json` in a PR, then Run workflow |
+| `prepare`: "`<crate>` has no `<V>` on crates.io" | An earlier release is half published | Finish it: Re-run failed jobs on that release run, then Run workflow |
+| `prepare`: cargo-semver-checks error about the rustdoc format | Nothing | A new stable Rust changed the rustdoc JSON; merge the pending `taiki-e/install-action` Dependabot PR (newer cargo-semver-checks), then Run workflow |
+| `ci`, `smoke`, `verify` | `main` untouched | Fix in a PR; the next run rebuilds. A one-off hiccup while `main` has not moved: a manual Re-run failed jobs is fine |
 | `promote` (`main` moved) | Nothing | Nothing; the next run starts from the new `main` |
 | `publish` midway | `main` and the tag are at the new version, some crates published | Re-run failed jobs: published crates are skipped |
 | `release` | Everything published | Re-run failed jobs |

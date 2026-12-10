@@ -11,7 +11,8 @@ rust-version = "1.98"
 keywords = ["yandex-cloud", "yandex", "cloud", "sdk", "grpc"]
 
 # A new field in a message or a new enum value is a compatible change in protobuf:
-# not breaking for the generated crates (weekly design §5). yc-sdk does not opt in.
+# not breaking for the generated crates (weekly design §5). yc-sdk does not opt in: it must not get
+# `[lints] workspace = true` either, cargo-semver-checks applies these overrides through it too.
 [workspace.metadata.cargo-semver-checks.lints]
 constructible_struct_adds_field = "allow"
 enum_variant_added = "allow"

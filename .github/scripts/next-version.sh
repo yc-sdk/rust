@@ -28,7 +28,7 @@ V=$(printf '%s' "$meta" | jq -r '.packages[] | select(.name == "yc-sdk") | .vers
 printf '%s\n' "$V" | grep -Eq '^0\.[0-9]+\.[0-9]+$' || fail "unsupported version: $V"
 crates=$(printf '%s' "$meta" | jq -r '.packages[] | select(.publish != []) | .name' | sort) || fail "cannot list crates"
 
-# 1. Which crates are new (404), checked (version V on the index) or stubs (no V).
+# 1. Which crates are new (404), checked (version V on the index) or placeholders (only 0.0.0, skipped).
 checked=$crates
 if [ -z "${BASELINE_REV:-}" ]; then
     index=${CRATES_INDEX:-https://index.crates.io}
@@ -37,14 +37,17 @@ if [ -z "${BASELINE_REV:-}" ]; then
     for c in $crates; do
         p1=$(printf '%s' "$c" | cut -c1-2)
         p2=$(printf '%s' "$c" | cut -c3-4)
-        code=$(curl -s -A yc-sdk-release -o "$tmp/idx" -w '%{http_code}' "$index/$p1/$p2/$c") || code=000
+        code=$(curl -s --max-time 30 --retry 3 -A yc-sdk-release -o "$tmp/idx" -w '%{http_code}' "$index/$p1/$p2/$c") || code=000
         case "$code" in
             404) new="$new$c
 " ;;
             200)
-                if grep -q "\"vers\":\"$V\"" "$tmp/idx"; then
+                if grep -qF "\"vers\":\"$V\"" "$tmp/idx"; then
                     checked="$checked$c
 "
+                elif [ "$(grep -o '"vers":"[^"]*"' "$tmp/idx" | sort -u)" != '"vers":"0.0.0"' ]; then
+                    # Not the 0.0.0 placeholder (spec §5): a half-finished publish or a garbled reply.
+                    fail "$c has no $V on crates.io: finish publishing v$V (Re-run failed jobs on that release run)"
                 fi
                 ;;
             *) fail "crates index: $c: HTTP $code from $index" ;;

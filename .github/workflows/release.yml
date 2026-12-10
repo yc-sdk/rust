@@ -33,6 +33,7 @@ jobs:
         with:
           fetch-depth: 0
           submodules: true
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: stable
@@ -58,8 +59,11 @@ jobs:
       - name: push
         id: push
         if: steps.prepare.outputs.release == 'true'
+        # The token reaches only this step: the build steps above run third-party code.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git push --force origin HEAD:refs/heads/release/next
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/release/next
           {
             echo "sha=$(git rev-parse HEAD)"
             echo "notes<<YC_NOTES_EOF"
