@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds examples/ against the crates as crates.io will serve them:
 # packaged (cargo package --workspace), unpacked into <dir>, wired in by <dir>/patch.toml.
-# Usage (from the repo root): sh .github/scripts/consumer.sh <dir>
+# Usage (from the repo root): [CONSUMER_LINT=0] sh .github/scripts/consumer.sh <dir>
+# CONSUMER_LINT=0 builds examples without clippy.
 set -eu
 
 fail() {
@@ -42,8 +43,13 @@ done
 echo "consumer.sh: unpacked $n crates of version $V into $dir" >&2
 
 # 4. Build examples against the packages.
-cargo clippy --manifest-path examples/Cargo.toml --config "$dir/patch.toml" \
-    --all-targets -- -D warnings || fail "examples do not build against the packages"
+if [ "${CONSUMER_LINT:-1}" = 0 ]; then
+    cargo build --manifest-path examples/Cargo.toml --config "$dir/patch.toml" \
+        --all-targets || fail "examples do not build against the packages"
+else
+    cargo clippy --manifest-path examples/Cargo.toml --config "$dir/patch.toml" \
+        --all-targets -- -D warnings || fail "examples do not build against the packages"
+fi
 cargo fmt --check --manifest-path examples/Cargo.toml || fail "examples are not formatted"
 
 # 5. The patch must have applied.

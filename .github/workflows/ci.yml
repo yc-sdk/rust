@@ -5,6 +5,13 @@ on:
   push:
     branches: [main]
   workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: ""
+      skip_lint:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           submodules: true
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
@@ -33,7 +41,9 @@ jobs:
           git diff --cached --exit-code
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
+        if: ${{ !inputs.skip_lint }}
       - run: cargo clippy --locked --all-targets --features opentelemetry -p yc-sdk -- -D warnings
+        if: ${{ !inputs.skip_lint }}
       - run: cargo test --locked
       - run: cargo test --locked -p yc-sdk --features opentelemetry
 
@@ -43,6 +53,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           submodules: true
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
@@ -54,10 +65,11 @@ jobs:
   features:
     runs-on: ubuntu-latest
     env:
-      RUSTFLAGS: -D warnings
+      RUSTFLAGS: ${{ !inputs.skip_lint && '-D warnings' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           submodules: true
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
@@ -75,6 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           submodules: true
       - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2
         with:
@@ -87,6 +100,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: stable
@@ -97,3 +112,5 @@ jobs:
             . -> target
             examples -> examples/target
       - run: sh .github/scripts/consumer.sh "$RUNNER_TEMP/pkg"
+        env:
+          CONSUMER_LINT: ${{ inputs.skip_lint && '0' || '1' }}
