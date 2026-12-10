@@ -75,7 +75,11 @@ configure() {
         echo "would configure trusted publishing for $1"
         return 0
     fi
-    existing=$(api GET "https://crates.io/api/v1/trusted_publishing/github_configs?crate=$1" | jq '.github_configs | length') || return 1
+    body=$(api GET "https://crates.io/api/v1/trusted_publishing/github_configs?crate=$1") || return 1
+    existing=$(printf '%s' "$body" | jq '.github_configs | length') || return 1
+    case $existing in
+        '' | *[!0-9]*) return 1 ;;
+    esac
     if [ "$existing" = 0 ]; then
         api POST https://crates.io/api/v1/trusted_publishing/github_configs \
             "{\"github_config\":{\"crate\":\"$1\",\"repository_owner\":\"yc-sdk\",\"repository_name\":\"rust\",\"workflow_filename\":\"release.yml\",\"environment\":null}}" > /dev/null || return 1
