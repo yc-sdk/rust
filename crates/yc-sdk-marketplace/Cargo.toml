@@ -26,4 +26,4 @@ default = ["licensemanager-saas-v1", "licensemanager-v1", "metering-v1", "pim-v1
 [dependencies]
 prost.workspace = true
 prost-types.workspace = true
-yc-sdk = { path = "../yc-sdk", version = "=0.0.0" }
+yc-sdk = { path = "../yc-sdk", version = "=0.1.0-rc.0" }

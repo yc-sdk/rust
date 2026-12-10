@@ -43,4 +43,4 @@ default = ["assistants-v1", "assistants-v1-runs", "assistants-v1-searchindex", "
 [dependencies]
 prost.workspace = true
 prost-types.workspace = true
-yc-sdk = { path = "../yc-sdk", version = "=0.0.0" }
+yc-sdk = { path = "../yc-sdk", version = "=0.1.0-rc.0" }
