@@ -114,18 +114,15 @@ for c in $checked; do
     cat "$tmp/out" >&2
     case "$rc" in
         0) ;;
-        *)
+        100)
             lints=$(sed -n 's/^--- failure \([a-z_0-9]*\):.*/\1/p' "$tmp/out" | sort -u | paste -sd, - | sed 's/,/, /g')
-            if [ "$rc" = 100 ] || [ -n "$lints" ]; then
-                if [ -n "$lints" ]; then
-                    add "Breaking: $c ($lints)"
-                else
-                    add "Breaking: $c"
-                fi
+            if [ -n "$lints" ]; then
+                add "Breaking: $c ($lints)"
             else
-                fail "cargo-semver-checks failed for $c (exit $rc)"
+                add "Breaking: $c"
             fi
             ;;
+        *) fail "cargo-semver-checks failed for $c (exit $rc)" ;;
     esac
 done
 
