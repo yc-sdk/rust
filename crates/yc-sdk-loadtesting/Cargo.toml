@@ -29,5 +29,5 @@ default = ["agent-v1", "api-v1", "api-v1-agent", "api-v1-common", "api-v1-config
 [dependencies]
 prost.workspace = true
 prost-types.workspace = true
-yc-sdk = { path = "../yc-sdk", version = "=0.1.0-rc.0" }
-yc-sdk-compute = { path = "../yc-sdk-compute", version = "=0.1.0-rc.0", default-features = false, optional = true }
+yc-sdk = { path = "../yc-sdk", version = "=0.1.0" }
+yc-sdk-compute = { path = "../yc-sdk-compute", version = "=0.1.0", default-features = false, optional = true }

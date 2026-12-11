@@ -30,6 +30,6 @@ default = ["apigateway-v1", "apigateway-websocket-v1", "containers-v1", "eventro
 [dependencies]
 prost.workspace = true
 prost-types.workspace = true
-yc-sdk = { path = "../yc-sdk", version = "=0.1.0-rc.0" }
-yc-sdk-access = { path = "../yc-sdk-access", version = "=0.1.0-rc.0", default-features = false, optional = true }
-yc-sdk-logging = { path = "../yc-sdk-logging", version = "=0.1.0-rc.0", default-features = false, optional = true }
+yc-sdk = { path = "../yc-sdk", version = "=0.1.0" }
+yc-sdk-access = { path = "../yc-sdk-access", version = "=0.1.0", default-features = false, optional = true }
+yc-sdk-logging = { path = "../yc-sdk-logging", version = "=0.1.0", default-features = false, optional = true }
