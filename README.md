@@ -41,6 +41,10 @@ makes no API stability promise. A release with a breaking change, usually from a
 cloudapi protos, bumps the minor version (`0.x` → `0.(x+1)`); any other release bumps the patch.
 Depend on `"0.x"` and `cargo update` takes only compatible releases.
 
+Additions to the protos are compatible: a new field in a message or a new enum value ships in a
+patch release. Build messages with `..Default::default()` and keep a `_` arm when you match on an
+enum, and `cargo update` will not break your build.
+
 ## Development
 
 Requires stable Rust; the minimum supported Rust version (MSRV) is 1.98.

@@ -70,6 +70,10 @@ for c in $order; do
             sleep 60
             continue
         fi
+        # A publish that landed but whose response was lost is not a failure.
+        if published "$c" "$version"; then
+            break
+        fi
         echo "publish.sh: $c: publish failed" >&2
         exit 1
     done

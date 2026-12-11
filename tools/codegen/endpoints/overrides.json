@@ -7,7 +7,6 @@
     "yandex.cloud.ai.ocr": "ai-vision-ocr",
     "yandex.cloud.ai.tuning": "fomo-tuning",
     "yandex.cloud.dataproc.manager": "dataproc-manager",
-    "yandex.cloud.serverless.eventrouter.v1.EventService": "serverlesseventrouter-events",
     "yandex.cloud.serverless.mcpgateway": "serverless-mcp-gateway",
     "yandex.cloud.speechsense": "api.speechsense.yandexcloud.net:443"
   },
@@ -21,6 +20,7 @@
     "yandex.cloud.ai.vision.v2.ImageClassifierService": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.airflow.v1.MaintenanceService": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.baremetal.v2.extend.VirtualizationClusterService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.billing.v1.ProductPublicService": "UNIMPLEMENTED at every known address (2026-12-11)",
     "yandex.cloud.cic.v1.TrunkConnectionTicketService": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.clouddesktop": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.cloudregistry.v1.domain.DebianService": "UNIMPLEMENTED at every known address (2026-12-06)",
@@ -36,6 +36,7 @@
     "yandex.cloud.mdb.spqr.v1.ResourcePresetService": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.mdb.sqlserver": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.metastore.v1.MaintenanceService": "UNIMPLEMENTED at every known address (2026-12-06)",
+    "yandex.cloud.serverless.eventrouter": "deprecated (2026-12-11)",
     "yandex.cloud.serverless.mdbproxy": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.spark.v1.MaintenanceService": "UNIMPLEMENTED at every known address (2026-12-06)",
     "yandex.cloud.trino.v1.MaintenanceService": "UNIMPLEMENTED at every known address (2026-12-06)",

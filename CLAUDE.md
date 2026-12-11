@@ -47,6 +47,14 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - `sh .github/scripts/deps.sh`: check direct dependencies against the allowlist (spec §8.1)
 - `sh .github/scripts/publish.sh --dry-run`: print the publish order and which crates would be
   published or skipped; publishes nothing
+- `sh .github/scripts/bump.sh <version>`: rewrite the version (workspace, generated pins, `examples/`,
+  `Cargo.lock`)
+- `sh .github/scripts/next-version.sh`: print the next version and why (needs `cargo-semver-checks`);
+  `BASELINE_REV=<rev>` compares against a git revision instead of crates.io
+- `sh .github/scripts/prepare.sh <dir>`: the release preparation of `release.yml`; it commits, so
+  run it in a scratch worktree
+- `CARGO_REGISTRY_TOKEN=... sh .github/scripts/reserve.sh <crate>...`: reserve a new crate name
+  (see RELEASING.md)
 - `cargo run -p yc-sdk-codegen -- harvest`: refresh `tools/codegen/endpoints/harvested.json` from
   the network (go-sdk endpoint map, `ApiEndpointService.List`) and run the probe gate; regenerate
   afterwards
@@ -59,7 +67,8 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   stable minus 2 releases at SDK release time, raised only together with a 0.x minor bump.
 - Versions stay 0.x with no API stability promise (spec §9): the SDK is generated over someone
   else's API. A release with a breaking change bumps the minor (`0.x` → `0.(x+1)`), any other
-  release bumps the patch.
+  release bumps the patch; the release pipeline picks the bump (`next-version.sh`); proto additions
+  are not breaking.
 - Shared package fields (`version`, `edition`, `license`, `repository`, `rust-version`, `keywords`) live in
   `[workspace.package]`; crates inherit them with `<field>.workspace = true`.
 - Every crate under `crates/` has a `README.md`, plus a `LICENSE` and a `NOTICE` that are copies of
@@ -76,6 +85,6 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   is edited by hand, `harvested.json` only by the harvest. Hand-written
   core modules must not be named `operation`, `endpoint`, `iam`, `google` or `generated`.
 - `examples/` is a standalone project (own `[workspace]`), not a workspace member; its
-  `yc-sdk`/`yc-sdk-vpc` requirements equal the workspace version and change in the version-bump PR
-  (see RELEASING.md).
+  `yc-sdk`/`yc-sdk-vpc` requirements equal the workspace version and are changed by `bump.sh` (the
+  release pipeline raises the version; see RELEASING.md).
 - Commit messages follow Conventional Commits.

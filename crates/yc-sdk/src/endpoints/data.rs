@@ -146,10 +146,6 @@ pub(crate) static MAP: &[(&str, &str)] = &[
         "serverless-eventrouter",
     ),
     (
-        "yandex.cloud.serverless.eventrouter.v1.EventService",
-        "serverlesseventrouter-events",
-    ),
-    (
         "yandex.cloud.serverless.functions.v1",
         "serverless-functions",
     ),
@@ -303,10 +299,6 @@ pub(crate) static SNAPSHOT: &[(&str, &str)] = &[
     (
         "serverless-workflows",
         "serverless-workflows.api.cloud.yandex.net:443",
-    ),
-    (
-        "serverlesseventrouter-events",
-        "events.eventrouter.serverless.yandexcloud.net:443",
     ),
     ("smart-captcha", "smartcaptcha.api.cloud.yandex.net:443"),
     (
