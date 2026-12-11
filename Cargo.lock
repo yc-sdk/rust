@@ -1494,7 +1494,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "yc-sdk"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "axum",
  "futures-core",
@@ -1523,7 +1523,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-access"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "yc-sdk",
@@ -1531,7 +1531,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-adviser"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1540,7 +1540,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-ai"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1549,7 +1549,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-airflow"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1562,7 +1562,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-apploadbalancer"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1571,7 +1571,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-audittrails"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1581,7 +1581,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-backup"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1590,7 +1590,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-baremetal"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1600,7 +1600,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-billing"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1610,7 +1610,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-cdn"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1619,7 +1619,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-certificatemanager"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1629,7 +1629,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-cic"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1638,7 +1638,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-cloudapps"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "yc-sdk",
@@ -1646,7 +1646,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-clouddesktop"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1656,7 +1656,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-cloudregistry"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1666,7 +1666,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-cloudrouter"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1675,7 +1675,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-codegen"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "axum",
  "heck",
@@ -1695,7 +1695,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-compute"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1706,7 +1706,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-connectionmanager"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1715,7 +1715,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-containerregistry"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1725,7 +1725,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-datacatalog"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1734,7 +1734,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-dataproc"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1744,7 +1744,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-datasphere"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1754,7 +1754,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-datatransfer"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1763,7 +1763,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-devtools"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "yc-sdk",
@@ -1771,7 +1771,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-dns"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1781,7 +1781,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-gitlab"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1790,7 +1790,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-iam"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1800,7 +1800,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-iot"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1810,7 +1810,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-k8s"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1820,7 +1820,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-kms"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1830,7 +1830,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-loadbalancer"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1839,7 +1839,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-loadtesting"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1849,7 +1849,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-lockbox"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1859,7 +1859,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-logging"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1869,7 +1869,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-maintenance"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1878,7 +1878,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-marketplace"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1887,7 +1887,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-mdb"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1898,7 +1898,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-metastore"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1911,7 +1911,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-monitoring"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1920,7 +1920,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-oauth"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1929,7 +1929,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-organizationmanager"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1940,14 +1940,14 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-quota"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
 ]
 
 [[package]]
 name = "yc-sdk-quotamanager"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1956,14 +1956,14 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-reference"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
 ]
 
 [[package]]
 name = "yc-sdk-resourcemanager"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1973,7 +1973,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-searchapi"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1982,7 +1982,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-serverless"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -1993,7 +1993,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-smartcaptcha"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -2002,7 +2002,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-smartwebsecurity"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -2011,7 +2011,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-spark"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -2023,7 +2023,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-speechsense"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -2032,7 +2032,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-storage"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -2042,7 +2042,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-trino"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -2055,7 +2055,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-video"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -2065,7 +2065,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-vpc"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -2075,7 +2075,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-ydb"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
@@ -2085,7 +2085,7 @@ dependencies = [
 
 [[package]]
 name = "yc-sdk-ytsaurus"
-version = "0.1.0-rc.0"
+version = "0.1.0"
 dependencies = [
  "prost",
  "prost-types",
