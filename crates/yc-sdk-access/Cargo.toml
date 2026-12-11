@@ -19,4 +19,4 @@ doctest = false
 
 [dependencies]
 prost.workspace = true
-yc-sdk = { path = "../yc-sdk", version = "=0.1.0" }
+yc-sdk = { path = "../yc-sdk", version = "=0.2.0" }

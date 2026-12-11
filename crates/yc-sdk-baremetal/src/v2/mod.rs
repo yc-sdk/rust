@@ -742,6 +742,44 @@ impl ServerType {
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListServerProductsRequest {
+    /// Maximum number of products to return. Defaults to 20.
+    #[prost(int64, tag = "1")]
+    pub page_size: i64,
+    /// Page token returned by the previous \[ListServerProducts\] call.
+    #[prost(string, tag = "2")]
+    pub page_token: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ListServerProductsRequest {
+    const NAME: &'static str = "ListServerProductsRequest";
+    const PACKAGE: &'static str = "yandex.cloud.baremetal.v2";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.baremetal.v2.ListServerProductsRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.baremetal.v2.ListServerProductsRequest".into()
+    }
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListServerProductsResponse {
+    /// Products available for custom server orders.
+    #[prost(message, repeated, tag = "1")]
+    pub server_products: ::prost::alloc::vec::Vec<ServerProduct>,
+    /// Token for the next page. Empty when there are no more products.
+    #[prost(string, tag = "2")]
+    pub next_page_token: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ListServerProductsResponse {
+    const NAME: &'static str = "ListServerProductsResponse";
+    const PACKAGE: &'static str = "yandex.cloud.baremetal.v2";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.baremetal.v2.ListServerProductsResponse".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.baremetal.v2.ListServerProductsResponse".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListConfigurationRentalPeriodsRequest {
     /// ID of the Configuration resource to return.
     /// To get the configuration ID, use a \[ConfigurationService.List\] request.
@@ -3365,6 +3403,26 @@ impl InternetTrafficPlan {
         }
     }
 }
+/// A product available for custom server orders.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ServerProduct {
+    /// Stable product ID to use in \[UserConfiguration.server_product_id\].
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    /// Product name in English.
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ServerProduct {
+    const NAME: &'static str = "ServerProduct";
+    const PACKAGE: &'static str = "yandex.cloud.baremetal.v2";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.baremetal.v2.ServerProduct".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.baremetal.v2.ServerProduct".into()
+    }
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetServerRequest {
     /// ID of the parent cloud.
@@ -4422,6 +4480,11 @@ pub struct UserConfiguration {
     /// Type of server determined by the selected configuration. Ignored on input.
     #[prost(enumeration = "ServerType", tag = "14")]
     pub server_type: i32,
+    /// ID of the product selected for the server order.
+    /// To get available product IDs, use \[ConfigurationService.ListServerProducts\].
+    /// Leave empty to order a general-purpose server.
+    #[prost(string, tag = "17")]
+    pub server_product_id: ::prost::alloc::string::String,
 }
 impl ::prost::Name for UserConfiguration {
     const NAME: &'static str = "UserConfiguration";

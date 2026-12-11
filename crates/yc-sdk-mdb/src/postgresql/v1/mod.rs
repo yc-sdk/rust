@@ -429,6 +429,144 @@ impl ::prost::Name for DeleteBackupMetadata {
         "/yandex.cloud.mdb.postgresql.v1.DeleteBackupMetadata".into()
     }
 }
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RoundRobinBalancingPolicy {}
+impl ::prost::Name for RoundRobinBalancingPolicy {
+    const NAME: &'static str = "RoundRobinBalancingPolicy";
+    const PACKAGE: &'static str = "yandex.cloud.mdb.postgresql.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.mdb.postgresql.v1.RoundRobinBalancingPolicy".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.mdb.postgresql.v1.RoundRobinBalancingPolicy".into()
+    }
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LocalizedRoundRobinBalancingPolicy {}
+impl ::prost::Name for LocalizedRoundRobinBalancingPolicy {
+    const NAME: &'static str = "LocalizedRoundRobinBalancingPolicy";
+    const PACKAGE: &'static str = "yandex.cloud.mdb.postgresql.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.mdb.postgresql.v1.LocalizedRoundRobinBalancingPolicy".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.mdb.postgresql.v1.LocalizedRoundRobinBalancingPolicy".into()
+    }
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LeastconnBalancingPolicy {}
+impl ::prost::Name for LeastconnBalancingPolicy {
+    const NAME: &'static str = "LeastconnBalancingPolicy";
+    const PACKAGE: &'static str = "yandex.cloud.mdb.postgresql.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.mdb.postgresql.v1.LeastconnBalancingPolicy".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.mdb.postgresql.v1.LeastconnBalancingPolicy".into()
+    }
+}
+/// Configuration of PostgreSQL load balancer
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct BalancerConfig {
+    /// Enable or disable the load balancer
+    #[prost(message, optional, tag = "1")]
+    pub enabled: ::core::option::Option<bool>,
+    /// Port configuration
+    #[prost(message, repeated, tag = "2")]
+    pub port_config: ::prost::alloc::vec::Vec<PortConfig>,
+}
+impl ::prost::Name for BalancerConfig {
+    const NAME: &'static str = "BalancerConfig";
+    const PACKAGE: &'static str = "yandex.cloud.mdb.postgresql.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.mdb.postgresql.v1.BalancerConfig".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.mdb.postgresql.v1.BalancerConfig".into()
+    }
+}
+/// Port configuration
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PortConfig {
+    /// Output only. Port number assigned by the service.
+    #[prost(message, optional, tag = "1")]
+    pub port: ::core::option::Option<i64>,
+    /// Port type.
+    #[prost(enumeration = "PortType", tag = "2")]
+    pub port_type: i32,
+    /// Maximum allowed replication lag, in seconds (not applicable to master ports).
+    /// A value of 0 disables the replication lag check.
+    #[prost(message, optional, tag = "3")]
+    pub max_lag: ::core::option::Option<i64>,
+    /// Load balancing policy configuration.
+    #[prost(oneof = "port_config::BalancingPolicy", tags = "10, 12, 13")]
+    pub balancing_policy: ::core::option::Option<port_config::BalancingPolicy>,
+}
+/// Nested message and enum types in `PortConfig`.
+pub mod port_config {
+    /// Load balancing policy configuration.
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum BalancingPolicy {
+        /// Round-robin load balancing policy.
+        #[prost(message, tag = "10")]
+        RoundRobinBalancingPolicy(super::RoundRobinBalancingPolicy),
+        /// Least connections load balancing policy.
+        #[prost(message, tag = "12")]
+        LeastconnBalancingPolicy(super::LeastconnBalancingPolicy),
+        /// Localized round-robin load balancing policy.
+        #[prost(message, tag = "13")]
+        LocalizedRoundRobinBalancingPolicy(super::LocalizedRoundRobinBalancingPolicy),
+    }
+}
+impl ::prost::Name for PortConfig {
+    const NAME: &'static str = "PortConfig";
+    const PACKAGE: &'static str = "yandex.cloud.mdb.postgresql.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.mdb.postgresql.v1.PortConfig".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.mdb.postgresql.v1.PortConfig".into()
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PortType {
+    Unspecified = 0,
+    /// Routes connections to the master host.
+    Master = 1,
+    /// Routes connections to replicas, falls back to the master when no replica is available.
+    AllReplicas = 2,
+    /// Routes connections to cascade replicas only.
+    CascadeReplicas = 4,
+    /// Routes connections like ALL_REPLICAS, on a separate port intended for use with max_lag.
+    AllReplicasLag = 5,
+}
+impl PortType {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PORT_TYPE_UNSPECIFIED",
+            Self::Master => "MASTER",
+            Self::AllReplicas => "ALL_REPLICAS",
+            Self::CascadeReplicas => "CASCADE_REPLICAS",
+            Self::AllReplicasLag => "ALL_REPLICAS_LAG",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PORT_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
+            "MASTER" => Some(Self::Master),
+            "ALL_REPLICAS" => Some(Self::AllReplicas),
+            "CASCADE_REPLICAS" => Some(Self::CascadeReplicas),
+            "ALL_REPLICAS_LAG" => Some(Self::AllReplicasLag),
+            _ => None,
+        }
+    }
+}
 /// ClientTLSMode defines how TLS is used for client connections to Odyssey.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -724,6 +862,9 @@ pub struct ClusterConfig {
     /// Cluster-wide Connection Manager integration configuration
     #[prost(message, optional, tag = "32")]
     pub connection_manager: ::core::option::Option<crate::v1::ClusterConnectionManager>,
+    /// Configuration of PostgreSQL load balancer.
+    #[prost(message, optional, tag = "33")]
+    pub balancer_config: ::core::option::Option<BalancerConfig>,
     /// Configuration of managed pg_repack.
     #[prost(message, optional, tag = "34")]
     pub managed_repack: ::core::option::Option<ManagedRepack>,
@@ -2577,6 +2718,9 @@ pub struct ConfigSpec {
     /// Cluster-wide Connection Manager integration configuration
     #[prost(message, optional, tag = "32")]
     pub connection_manager: ::core::option::Option<crate::v1::ClusterConnectionManager>,
+    /// Configuration of PostgreSQL load balancer.
+    #[prost(message, optional, tag = "33")]
+    pub balancer_config: ::core::option::Option<BalancerConfig>,
     /// Configuration of managed pg_repack.
     #[prost(message, optional, tag = "34")]
     pub managed_repack: ::core::option::Option<ManagedRepack>,

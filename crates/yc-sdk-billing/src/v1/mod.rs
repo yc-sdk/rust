@@ -936,6 +936,668 @@ impl ::prost::Name for CustomerMetadata {
         "/yandex.cloud.billing.v1.CustomerMetadata".into()
     }
 }
+/// A set of parameters used to configure a product for consumption calculation.
+/// SKU references must belong to the product's returned required or optional SKU IDs.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct FlavourTemplate {
+    /// Parameter definitions for configuring the product.
+    #[prost(message, repeated, tag = "1")]
+    pub parameters: ::prost::alloc::vec::Vec<ProductParameterDefinition>,
+}
+impl ::prost::Name for FlavourTemplate {
+    const NAME: &'static str = "FlavourTemplate";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.FlavourTemplate".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.FlavourTemplate".into()
+    }
+}
+/// Definition of a product calculation parameter, including its input constraints
+/// and the SKUs to which it applies.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ProductParameterDefinition {
+    /// Technical name of the calculation parameter.
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    /// Display name, localized using the Accept-Language header.
+    #[prost(string, tag = "2")]
+    pub translated_name: ::prost::alloc::string::String,
+    /// Whether the parameter is required to configure the product.
+    #[prost(bool, tag = "3")]
+    pub required: bool,
+    /// Default parameter value encoded as a string.
+    /// For an INTEGER_MULTIPLE parameter, identifies the default preset by name.
+    #[prost(string, tag = "4")]
+    pub default_value: ::prost::alloc::string::String,
+    /// Whether the parameter is displayed in the product configuration form.
+    #[prost(bool, tag = "5")]
+    pub visible: bool,
+    /// IDs of product SKUs to which this parameter or assignment applies.
+    /// An empty list selects all SKUs of the product.
+    /// IDs refer to \[Product.required_sku_ids\] or \[Product.optional_sku_ids\].
+    #[prost(string, repeated, tag = "6")]
+    pub sku_id_filter: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Type of the parameter.
+    #[prost(enumeration = "product_parameter_definition::Type", tag = "7")]
+    pub r#type: i32,
+    /// Constraints corresponding to the parameter type.
+    #[prost(message, optional, tag = "8")]
+    pub constraint: ::core::option::Option<product_parameter_definition::Constraint>,
+    /// Display name of the parameter in Russian.
+    #[prost(string, tag = "9")]
+    pub translation_ru: ::prost::alloc::string::String,
+    /// Display name of the parameter in English.
+    #[prost(string, tag = "10")]
+    pub translation_en: ::prost::alloc::string::String,
+    /// Help text for the parameter in Russian.
+    #[prost(string, tag = "11")]
+    pub hint_ru: ::prost::alloc::string::String,
+    /// Help text for the parameter in English.
+    #[prost(string, tag = "12")]
+    pub hint_en: ::prost::alloc::string::String,
+    /// Unit used to enter and display the value.
+    /// It is independent of the SKU consumption and pricing units.
+    #[prost(string, tag = "13")]
+    pub input_unit: ::prost::alloc::string::String,
+}
+/// Nested message and enum types in `ProductParameterDefinition`.
+pub mod product_parameter_definition {
+    /// Allowed values of an enumeration parameter.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct EnumConstraints {
+        /// Allowed values of the enumeration parameter.
+        #[prost(string, repeated, tag = "1")]
+        pub values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    }
+    impl ::prost::Name for EnumConstraints {
+        const NAME: &'static str = "EnumConstraints";
+        const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.billing.v1.ProductParameterDefinition.EnumConstraints".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.billing.v1.ProductParameterDefinition.EnumConstraints".into()
+        }
+    }
+    /// Bounds, step and suggested values of an integer parameter.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct IntegerConstraints {
+        /// Minimum parameter value.
+        #[prost(int64, tag = "1")]
+        pub min: i64,
+        /// Maximum parameter value.
+        #[prost(int64, tag = "2")]
+        pub max: i64,
+        /// Step between parameter values.
+        #[prost(int64, tag = "3")]
+        pub step: i64,
+        /// Predefined integer values offered for selection.
+        #[prost(int64, repeated, tag = "4")]
+        pub predefined_values: ::prost::alloc::vec::Vec<i64>,
+    }
+    impl ::prost::Name for IntegerConstraints {
+        const NAME: &'static str = "IntegerConstraints";
+        const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.billing.v1.ProductParameterDefinition.IntegerConstraints".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.billing.v1.ProductParameterDefinition.IntegerConstraints".into()
+        }
+    }
+    /// Expressions used to calculate the bounds and step of an integer parameter.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct IntegerFormulaConstraints {
+        /// JMESPath expression used to calculate the minimum value.
+        #[prost(string, tag = "1")]
+        pub jmespath_expression_min: ::prost::alloc::string::String,
+        /// JMESPath expression used to calculate the maximum value.
+        #[prost(string, tag = "2")]
+        pub jmespath_expression_max: ::prost::alloc::string::String,
+        /// JMESPath expression used to calculate the step.
+        #[prost(string, tag = "3")]
+        pub jmespath_expression_step: ::prost::alloc::string::String,
+        /// Predefined integer values offered for selection.
+        #[prost(int64, repeated, tag = "4")]
+        pub predefined_values: ::prost::alloc::vec::Vec<i64>,
+    }
+    impl ::prost::Name for IntegerFormulaConstraints {
+        const NAME: &'static str = "IntegerFormulaConstraints";
+        const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.billing.v1.ProductParameterDefinition.IntegerFormulaConstraints".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.billing.v1.ProductParameterDefinition.IntegerFormulaConstraints".into()
+        }
+    }
+    /// Bounds and step of a floating-point parameter.
+    #[derive(Clone, Copy, PartialEq, ::prost::Message)]
+    pub struct FloatConstraints {
+        /// Minimum parameter value.
+        #[prost(double, tag = "1")]
+        pub min: f64,
+        /// Maximum parameter value.
+        #[prost(double, tag = "2")]
+        pub max: f64,
+        /// Step between parameter values.
+        #[prost(double, tag = "3")]
+        pub step: f64,
+    }
+    impl ::prost::Name for FloatConstraints {
+        const NAME: &'static str = "FloatConstraints";
+        const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.billing.v1.ProductParameterDefinition.FloatConstraints".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.billing.v1.ProductParameterDefinition.FloatConstraints".into()
+        }
+    }
+    /// Default setting of a boolean parameter.
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct BooleanConstraints {
+        /// Default boolean value.
+        #[prost(bool, tag = "1")]
+        pub default_value: bool,
+    }
+    impl ::prost::Name for BooleanConstraints {
+        const NAME: &'static str = "BooleanConstraints";
+        const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.billing.v1.ProductParameterDefinition.BooleanConstraints".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.billing.v1.ProductParameterDefinition.BooleanConstraints".into()
+        }
+    }
+    /// Available options for a usage quantity parameter.
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct UsageQuantityConstraints {
+        /// Available usage quantity options.
+        #[prost(message, repeated, tag = "1")]
+        pub options: ::prost::alloc::vec::Vec<usage_quantity_constraints::Option>,
+    }
+    /// Nested message and enum types in `UsageQuantityConstraints`.
+    pub mod usage_quantity_constraints {
+        /// A group of values forming a usage quantity option.
+        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+        pub struct Option {
+            /// String values forming this usage quantity option.
+            #[prost(string, repeated, tag = "1")]
+            pub values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+        }
+        impl ::prost::Name for Option {
+            const NAME: &'static str = "Option";
+            const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+            fn full_name() -> ::prost::alloc::string::String {
+                "yandex.cloud.billing.v1.ProductParameterDefinition.UsageQuantityConstraints.Option"
+                    .into()
+            }
+            fn type_url() -> ::prost::alloc::string::String {
+                "/yandex.cloud.billing.v1.ProductParameterDefinition.UsageQuantityConstraints.Option".into()
+            }
+        }
+    }
+    impl ::prost::Name for UsageQuantityConstraints {
+        const NAME: &'static str = "UsageQuantityConstraints";
+        const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.billing.v1.ProductParameterDefinition.UsageQuantityConstraints".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.billing.v1.ProductParameterDefinition.UsageQuantityConstraints".into()
+        }
+    }
+    /// Expression used to calculate a parameter value.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct FormulaConstraints {
+        /// JMESPath expression used to calculate the parameter value.
+        #[prost(string, tag = "1")]
+        pub jmespath_expression: ::prost::alloc::string::String,
+    }
+    impl ::prost::Name for FormulaConstraints {
+        const NAME: &'static str = "FormulaConstraints";
+        const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.billing.v1.ProductParameterDefinition.FormulaConstraints".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.billing.v1.ProductParameterDefinition.FormulaConstraints".into()
+        }
+    }
+    /// Named presets that assign integer values to calculation tags.
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct IntegerMultipleConstraints {
+        /// Named presets available for this parameter.
+        #[prost(message, repeated, tag = "1")]
+        pub presets: ::prost::alloc::vec::Vec<integer_multiple_constraints::Preset>,
+    }
+    /// Nested message and enum types in `IntegerMultipleConstraints`.
+    pub mod integer_multiple_constraints {
+        /// A selectable preset containing integer assignments and an optional visibility condition.
+        #[derive(Clone, PartialEq, ::prost::Message)]
+        pub struct Preset {
+            /// Technical name of the preset, used to identify the default selection.
+            #[prost(string, tag = "1")]
+            pub name: ::prost::alloc::string::String,
+            /// Display name of the preset as defined in the product template.
+            #[prost(string, tag = "2")]
+            pub translated_name: ::prost::alloc::string::String,
+            /// Integer assignments applied when this preset is selected.
+            #[prost(message, repeated, tag = "3")]
+            pub values: ::prost::alloc::vec::Vec<preset::Value>,
+            /// JMESPath expression defining when the preset is available for selection.
+            /// An empty expression makes the preset unconditionally available.
+            #[prost(string, tag = "4")]
+            pub visible_when: ::prost::alloc::string::String,
+        }
+        /// Nested message and enum types in `Preset`.
+        pub mod preset {
+            /// An integer assignment to a calculation tag for the selected product SKUs.
+            #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+            pub struct Value {
+                /// Name of the calculation tag receiving this value.
+                #[prost(string, tag = "1")]
+                pub tag_name: ::prost::alloc::string::String,
+                /// IDs of product SKUs to which this parameter or assignment applies.
+                /// An empty list selects all SKUs of the product.
+                /// IDs refer to \[Product.required_sku_ids\] or \[Product.optional_sku_ids\].
+                #[prost(string, repeated, tag = "2")]
+                pub sku_id_filter: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+                /// Integer value assigned to the calculation tag.
+                #[prost(int64, tag = "3")]
+                pub value: i64,
+                /// Unit used to enter and display the value.
+                /// It is independent of the SKU consumption and pricing units.
+                #[prost(string, tag = "4")]
+                pub input_unit: ::prost::alloc::string::String,
+            }
+            impl ::prost::Name for Value {
+                const NAME: &'static str = "Value";
+                const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+                fn full_name() -> ::prost::alloc::string::String {
+                    "yandex.cloud.billing.v1.ProductParameterDefinition.IntegerMultipleConstraints.Preset.Value".into()
+                }
+                fn type_url() -> ::prost::alloc::string::String {
+                    "/yandex.cloud.billing.v1.ProductParameterDefinition.IntegerMultipleConstraints.Preset.Value".into()
+                }
+            }
+        }
+        impl ::prost::Name for Preset {
+            const NAME: &'static str = "Preset";
+            const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+            fn full_name() -> ::prost::alloc::string::String {
+                "yandex.cloud.billing.v1.ProductParameterDefinition.IntegerMultipleConstraints.Preset".into()
+            }
+            fn type_url() -> ::prost::alloc::string::String {
+                "/yandex.cloud.billing.v1.ProductParameterDefinition.IntegerMultipleConstraints.Preset".into()
+            }
+        }
+    }
+    impl ::prost::Name for IntegerMultipleConstraints {
+        const NAME: &'static str = "IntegerMultipleConstraints";
+        const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.billing.v1.ProductParameterDefinition.IntegerMultipleConstraints".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.billing.v1.ProductParameterDefinition.IntegerMultipleConstraints".into()
+        }
+    }
+    /// Constraints associated with the parameter type.
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct Constraint {
+        /// Constraints selected according to the parameter type.
+        #[prost(oneof = "constraint::Constraint", tags = "1, 2, 3, 4, 5, 6, 7, 8")]
+        pub constraint: ::core::option::Option<constraint::Constraint>,
+    }
+    /// Nested message and enum types in `Constraint`.
+    pub mod constraint {
+        /// Constraints selected according to the parameter type.
+        #[derive(Clone, PartialEq, ::prost::Oneof)]
+        pub enum Constraint {
+            /// Allowed enumeration values.
+            #[prost(message, tag = "1")]
+            EnumConstraints(super::EnumConstraints),
+            /// Integer bounds, step and predefined values.
+            #[prost(message, tag = "2")]
+            IntegerConstraints(super::IntegerConstraints),
+            /// Floating-point bounds and step.
+            #[prost(message, tag = "3")]
+            FloatConstraints(super::FloatConstraints),
+            /// Boolean default value.
+            #[prost(message, tag = "4")]
+            BooleanConstraints(super::BooleanConstraints),
+            /// Usage quantity options.
+            #[prost(message, tag = "5")]
+            UsageQuantityConstraints(super::UsageQuantityConstraints),
+            /// Expression for a calculated value.
+            #[prost(message, tag = "6")]
+            FormulaConstraints(super::FormulaConstraints),
+            /// Expressions for integer bounds and step.
+            #[prost(message, tag = "7")]
+            IntegerFormulaConstraints(super::IntegerFormulaConstraints),
+            /// Presets assigning integer values to calculation tags.
+            #[prost(message, tag = "8")]
+            IntegerMultipleConstraints(super::IntegerMultipleConstraints),
+        }
+    }
+    impl ::prost::Name for Constraint {
+        const NAME: &'static str = "Constraint";
+        const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.billing.v1.ProductParameterDefinition.Constraint".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.billing.v1.ProductParameterDefinition.Constraint".into()
+        }
+    }
+    /// Type of a product calculation parameter.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+    #[repr(i32)]
+    pub enum Type {
+        /// Parameter type is not specified.
+        Unspecified = 0,
+        /// Selection from a list of string values.
+        Enum = 1,
+        /// Integer input.
+        Integer = 2,
+        /// Floating-point input.
+        Float = 3,
+        /// Boolean input.
+        Boolean = 4,
+        /// Integer input with a configured step.
+        IntegerStepped = 5,
+        /// Usage quantity selected from configured options.
+        UsageQuantity = 6,
+        /// Value calculated using a formula.
+        Formula = 7,
+        /// Integer input with bounds and step calculated using formulas.
+        IntegerFormula = 8,
+        /// Selection of a preset assigning multiple integer values.
+        IntegerMultiple = 9,
+    }
+    impl Type {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "TYPE_UNSPECIFIED",
+                Self::Enum => "ENUM",
+                Self::Integer => "INTEGER",
+                Self::Float => "FLOAT",
+                Self::Boolean => "BOOLEAN",
+                Self::IntegerStepped => "INTEGER_STEPPED",
+                Self::UsageQuantity => "USAGE_QUANTITY",
+                Self::Formula => "FORMULA",
+                Self::IntegerFormula => "INTEGER_FORMULA",
+                Self::IntegerMultiple => "INTEGER_MULTIPLE",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "TYPE_UNSPECIFIED" => Some(Self::Unspecified),
+                "ENUM" => Some(Self::Enum),
+                "INTEGER" => Some(Self::Integer),
+                "FLOAT" => Some(Self::Float),
+                "BOOLEAN" => Some(Self::Boolean),
+                "INTEGER_STEPPED" => Some(Self::IntegerStepped),
+                "USAGE_QUANTITY" => Some(Self::UsageQuantity),
+                "FORMULA" => Some(Self::Formula),
+                "INTEGER_FORMULA" => Some(Self::IntegerFormula),
+                "INTEGER_MULTIPLE" => Some(Self::IntegerMultiple),
+                _ => None,
+            }
+        }
+    }
+}
+impl ::prost::Name for ProductParameterDefinition {
+    const NAME: &'static str = "ProductParameterDefinition";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.ProductParameterDefinition".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.ProductParameterDefinition".into()
+    }
+}
+/// A product with the SKUs used to calculate its consumption.
+/// Product names and descriptions are localized using the Accept-Language header.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Product {
+    /// Stable ID of the product, preserved across catalog revisions.
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    /// Name of the product, localized using the Accept-Language header.
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
+    /// ID of the service. To get the service ID, use \[ServiceService.List\].
+    #[prost(string, tag = "3")]
+    pub service_id: ::prost::alloc::string::String,
+    /// IDs of SKUs required by the product.
+    /// Use \[SkuService.Get\] to retrieve SKU descriptions and prices.
+    #[prost(string, repeated, tag = "4")]
+    pub required_sku_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// IDs of optional SKUs available for configuring the product.
+    #[prost(string, repeated, tag = "5")]
+    pub optional_sku_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Product tag names mapped to their values.
+    /// Use these names and values in \[ListProductsRequest.product_tag_filters\].
+    #[prost(map = "string, string", tag = "6")]
+    pub product_tags:
+        ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+    /// Plain-text description of the product, localized using the Accept-Language header.
+    /// Empty if no description is available. Clients must render it as text, not markup.
+    #[prost(string, tag = "7")]
+    pub description: ::prost::alloc::string::String,
+}
+impl ::prost::Name for Product {
+    const NAME: &'static str = "Product";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.Product".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.Product".into()
+    }
+}
+/// A product tag and the values available for filtering products.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ProductTag {
+    /// Technical name of the tag used as a product filter key.
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    /// Display name, localized using the Accept-Language header.
+    #[prost(string, tag = "2")]
+    pub translated_name: ::prost::alloc::string::String,
+    /// Values available for this tag among matching public products.
+    #[prost(message, repeated, tag = "3")]
+    pub values: ::prost::alloc::vec::Vec<ProductTagValue>,
+}
+impl ::prost::Name for ProductTag {
+    const NAME: &'static str = "ProductTag";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.ProductTag".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.ProductTag".into()
+    }
+}
+/// An available value of a product tag.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProductTagValue {
+    /// Technical value used in product tag filters.
+    #[prost(string, tag = "1")]
+    pub value: ::prost::alloc::string::String,
+    /// Display value, localized using the Accept-Language header.
+    #[prost(string, tag = "2")]
+    pub translated_value: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ProductTagValue {
+    const NAME: &'static str = "ProductTagValue";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.ProductTagValue".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.ProductTagValue".into()
+    }
+}
+/// Request to retrieve an available product by its stable ID.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetProductRequest {
+    /// ID of the product returned by \[ProductPublicService.ListProducts\].
+    #[prost(string, tag = "1")]
+    pub product_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for GetProductRequest {
+    const NAME: &'static str = "GetProductRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.GetProductRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.GetProductRequest".into()
+    }
+}
+/// Request to list public products.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListProductsRequest {
+    /// IDs of the services whose products should be returned.
+    /// An empty list selects all services. At most 200 IDs are allowed.
+    #[prost(string, repeated, tag = "1")]
+    pub service_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Product tag names mapped to required values.
+    /// A product must match all entries. An empty map disables tag filtering.
+    /// Use \[ProductPublicService.GetAvailableProductTags\] to discover available values.
+    #[prost(map = "string, string", tag = "2")]
+    pub product_tag_filters:
+        ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+    /// Maximum number of products to return.
+    /// Zero selects the default value of 100; the maximum value is 1000.
+    /// Pagination is applied after all request filters and service availability rules.
+    #[prost(int64, tag = "3")]
+    pub page_size: i64,
+    /// Token of the page to retrieve.
+    /// To get the next page, use \[ListProductsResponse.next_page_token\]
+    /// from the previous response and keep the other request parameters unchanged.
+    #[prost(string, tag = "4")]
+    pub page_token: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ListProductsRequest {
+    const NAME: &'static str = "ListProductsRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.ListProductsRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.ListProductsRequest".into()
+    }
+}
+/// A page of public products.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListProductsResponse {
+    /// Products matching the request filters and service availability rules.
+    #[prost(message, repeated, tag = "1")]
+    pub products: ::prost::alloc::vec::Vec<Product>,
+    /// Token to retrieve the next page using \[ListProductsRequest.page_token\].
+    /// An empty token indicates that there are no more products in the result.
+    #[prost(string, tag = "2")]
+    pub next_page_token: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ListProductsResponse {
+    const NAME: &'static str = "ListProductsResponse";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.ListProductsResponse".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.ListProductsResponse".into()
+    }
+}
+/// Request to retrieve a product parameter template.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetFlavourTemplateRequest {
+    /// ID of the product returned by \[ProductPublicService.ListProducts\] or \[ProductPublicService.GetProduct\].
+    #[prost(string, tag = "1")]
+    pub product_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for GetFlavourTemplateRequest {
+    const NAME: &'static str = "GetFlavourTemplateRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.GetFlavourTemplateRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.GetFlavourTemplateRequest".into()
+    }
+}
+/// Parameter template for a public product.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetFlavourTemplateResponse {
+    /// Parameter template of the product.
+    /// Absent if the product has no parameter template.
+    #[prost(message, optional, tag = "1")]
+    pub template: ::core::option::Option<FlavourTemplate>,
+}
+impl ::prost::Name for GetFlavourTemplateResponse {
+    const NAME: &'static str = "GetFlavourTemplateResponse";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.GetFlavourTemplateResponse".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.GetFlavourTemplateResponse".into()
+    }
+}
+/// Request to retrieve available product tag values.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetAvailableProductTagsRequest {
+    /// ID of the service. To get the service ID, use \[ServiceService.List\].
+    #[prost(string, tag = "1")]
+    pub service_id: ::prost::alloc::string::String,
+    /// Product tag names mapped to selected values.
+    /// Only products matching all entries contribute available tag values.
+    /// An empty map selects all products available under the service's availability rules.
+    #[prost(map = "string, string", tag = "2")]
+    pub selected_tags:
+        ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+}
+impl ::prost::Name for GetAvailableProductTagsRequest {
+    const NAME: &'static str = "GetAvailableProductTagsRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.GetAvailableProductTagsRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.GetAvailableProductTagsRequest".into()
+    }
+}
+/// Product tags available for the requested service and selected filters.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetAvailableProductTagsResponse {
+    /// Tags and values present in matching public products.
+    /// Tags with no available values are omitted.
+    #[prost(message, repeated, tag = "1")]
+    pub available_product_tags: ::prost::alloc::vec::Vec<ProductTag>,
+}
+impl ::prost::Name for GetAvailableProductTagsResponse {
+    const NAME: &'static str = "GetAvailableProductTagsResponse";
+    const PACKAGE: &'static str = "yandex.cloud.billing.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.v1.GetAvailableProductTagsResponse".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.v1.GetAvailableProductTagsResponse".into()
+    }
+}
 /// A Service resource.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Service {
@@ -1534,6 +2196,39 @@ impl ::yc_sdk::__private::Validate for SuspendCustomerRequest {
         ::core::result::Result::Ok(())
     }
 }
+impl ::yc_sdk::__private::Validate for GetProductRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.product_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.v1.GetProductRequest",
+                "product_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for GetFlavourTemplateRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.product_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.v1.GetFlavourTemplateRequest",
+                "product_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for GetAvailableProductTagsRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.service_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.v1.GetAvailableProductTagsRequest",
+                "service_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
 impl ::yc_sdk::__private::Validate for GetServiceRequest {
     fn validate(&self) -> ::yc_sdk::Result<()> {
         if self.id.is_empty() {
@@ -1582,6 +2277,10 @@ pub use budget_client::BudgetClient;
 /// A set of methods for managing Customer resources.
 pub mod customer_client;
 pub use customer_client::CustomerClient;
+/// A set of methods for retrieving public products and their calculation parameters.
+/// All methods return only non-deprecated products with public product-level visibility.
+pub mod product_public_client;
+pub use product_public_client::ProductPublicClient;
 /// A set of methods for managing Service resources.
 pub mod service_client;
 pub use service_client::ServiceClient;

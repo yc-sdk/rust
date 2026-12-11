@@ -97,7 +97,7 @@ impl ::prost::Name for Trigger {
 pub struct Source {
     #[prost(
         oneof = "source::Source",
-        tags = "1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17"
+        tags = "1, 2, 3, 4, 5, 7, 8, 9, 13, 14, 15, 16, 17"
     )]
     pub source: ::core::option::Option<source::Source>,
 }
@@ -129,12 +129,6 @@ pub mod source {
         /// Container Registry source: fires on image and tag events.
         #[prost(message, tag = "9")]
         ContainerRegistry(super::ContainerRegistry),
-        /// IoT Core source: fires on matching IoT Core messages.
-        #[prost(message, tag = "11")]
-        IotMessage(super::IoTMessage),
-        /// IoT Core Broker source: fires on matching IoT Core Broker messages.
-        #[prost(message, tag = "12")]
-        IotBrokerMessage(super::IoTBrokerMessage),
         /// Telegram source: fires on Telegram bot updates.
         #[prost(message, tag = "13")]
         TelegramMessage(super::TelegramMessage),
@@ -377,57 +371,6 @@ impl ::prost::Name for Logging {
     }
     fn type_url() -> ::prost::alloc::string::String {
         "/yandex.cloud.serverless.triggers.v2.Logging".into()
-    }
-}
-/// Triggers on IoT Core events matching the specified filters.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct IoTMessage {
-    /// ID of the IoT Core registry.
-    #[prost(string, tag = "1")]
-    pub registry_id: ::prost::alloc::string::String,
-    /// ID of the IoT Core device in the registry.
-    #[prost(string, tag = "2")]
-    pub device_id: ::prost::alloc::string::String,
-    /// MQTT topic whose messages activate the trigger.
-    #[prost(string, tag = "3")]
-    pub mqtt_topic: ::prost::alloc::string::String,
-    /// Batch settings for processing events.
-    #[prost(message, optional, tag = "4")]
-    pub batch_settings: ::core::option::Option<BatchSettings>,
-}
-impl ::prost::Name for IoTMessage {
-    const NAME: &'static str = "IoTMessage";
-    const PACKAGE: &'static str = "yandex.cloud.serverless.triggers.v2";
-    fn full_name() -> ::prost::alloc::string::String {
-        "yandex.cloud.serverless.triggers.v2.IoTMessage".into()
-    }
-    fn type_url() -> ::prost::alloc::string::String {
-        "/yandex.cloud.serverless.triggers.v2.IoTMessage".into()
-    }
-}
-/// Triggers on IoT Core Broker events matching the specified filters.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct IoTBrokerMessage {
-    /// ID of the IoT Core broker.
-    #[prost(string, tag = "1")]
-    pub broker_id: ::prost::alloc::string::String,
-    /// MQTT topic whose messages activate the trigger.
-    ///
-    /// MQTT wildcards with '#' and '+'
-    #[prost(string, tag = "2")]
-    pub mqtt_topic: ::prost::alloc::string::String,
-    /// Batch settings for processing events.
-    #[prost(message, optional, tag = "3")]
-    pub batch_settings: ::core::option::Option<BatchSettings>,
-}
-impl ::prost::Name for IoTBrokerMessage {
-    const NAME: &'static str = "IoTBrokerMessage";
-    const PACKAGE: &'static str = "yandex.cloud.serverless.triggers.v2";
-    fn full_name() -> ::prost::alloc::string::String {
-        "yandex.cloud.serverless.triggers.v2.IoTBrokerMessage".into()
-    }
-    fn type_url() -> ::prost::alloc::string::String {
-        "/yandex.cloud.serverless.triggers.v2.IoTBrokerMessage".into()
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1369,12 +1312,6 @@ impl ::yc_sdk::__private::Validate for Source {
             ::core::option::Option::Some(source::Source::ContainerRegistry(v)) => {
                 <ContainerRegistry as ::yc_sdk::__private::Validate>::validate(v)?
             }
-            ::core::option::Option::Some(source::Source::IotMessage(v)) => {
-                <IoTMessage as ::yc_sdk::__private::Validate>::validate(v)?
-            }
-            ::core::option::Option::Some(source::Source::IotBrokerMessage(v)) => {
-                <IoTBrokerMessage as ::yc_sdk::__private::Validate>::validate(v)?
-            }
             ::core::option::Option::Some(source::Source::YandexForms(v)) => {
                 <YandexForms as ::yc_sdk::__private::Validate>::validate(v)?
             }
@@ -1502,34 +1439,6 @@ impl ::yc_sdk::__private::Validate for Logging {
             return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
                 "yandex.cloud.serverless.triggers.v2.Logging",
                 "log_group_id",
-            ));
-        }
-        if let ::core::option::Option::Some(v) = &self.batch_settings {
-            <BatchSettings as ::yc_sdk::__private::Validate>::validate(v)?;
-        }
-        ::core::result::Result::Ok(())
-    }
-}
-impl ::yc_sdk::__private::Validate for IoTMessage {
-    fn validate(&self) -> ::yc_sdk::Result<()> {
-        if self.registry_id.is_empty() {
-            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
-                "yandex.cloud.serverless.triggers.v2.IoTMessage",
-                "registry_id",
-            ));
-        }
-        if let ::core::option::Option::Some(v) = &self.batch_settings {
-            <BatchSettings as ::yc_sdk::__private::Validate>::validate(v)?;
-        }
-        ::core::result::Result::Ok(())
-    }
-}
-impl ::yc_sdk::__private::Validate for IoTBrokerMessage {
-    fn validate(&self) -> ::yc_sdk::Result<()> {
-        if self.broker_id.is_empty() {
-            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
-                "yandex.cloud.serverless.triggers.v2.IoTBrokerMessage",
-                "broker_id",
             ));
         }
         if let ::core::option::Option::Some(v) = &self.batch_settings {

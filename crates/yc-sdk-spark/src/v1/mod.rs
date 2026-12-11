@@ -552,7 +552,8 @@ impl ::prost::Name for Metastore {
 /// Logging Config.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LoggingConfig {
-    /// Unsupported. Ignored. Configure monium to enable delivery.
+    /// Deprecated. Use monium instead.
+    /// On create, true enables Monium delivery to the cluster folder.
     /// To disable delivery on update, clear logging with the logging update mask.
     #[deprecated]
     #[prost(bool, tag = "1")]
@@ -579,17 +580,15 @@ pub mod logging_config {
     /// Destination.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Destination {
-        /// Logs should be written to default log group for specified folder.
-        /// Unsupported. Requests specifying this destination are rejected. Use monium instead.
+        /// Legacy Cloud Logging folder ID. Ignored on create.
         #[deprecated]
         #[prost(string, tag = "2")]
         FolderId(::prost::alloc::string::String),
-        /// Logging Group ID.
-        /// Unsupported. Requests specifying this destination are rejected. Use monium instead.
+        /// Deprecated. Use monium to enable log delivery. This Cloud Logging group ID is ignored on create.
         #[deprecated]
         #[prost(string, tag = "3")]
         LogGroupId(::prost::alloc::string::String),
-        /// Required to enable log delivery. An empty Monium configuration uses the default cluster.
+        /// Enables log delivery to Monium. An empty configuration uses the default cluster.
         #[prost(message, tag = "4")]
         Monium(MoniumLoggingConfig),
     }

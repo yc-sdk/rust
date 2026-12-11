@@ -14,7 +14,7 @@ the modules you need.
 
 | Module | Feature | Clients |
 | --- | --- | --- |
-| `yc_sdk_cloudrouter::v1` | `v1` | `RoutingInstanceClient` |
+| `yc_sdk_cloudrouter::v1` | `v1` | `RoutingInstanceClient`, `ZonalShiftClient` |
 
 See the [SDK README](https://github.com/yc-sdk/rust#readme) for setup and usage.
 

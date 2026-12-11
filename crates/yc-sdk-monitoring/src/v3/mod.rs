@@ -342,6 +342,9 @@ pub struct ChartWidget {
     /// Threshold settings
     #[prost(message, optional, tag = "11")]
     pub thresholds: ::core::option::Option<Thresholds>,
+    /// Controls visibility of the widget title for all visualization types.
+    #[prost(enumeration = "TitleVisibility", tag = "15")]
+    pub title_visibility: i32,
 }
 /// Nested message and enum types in `ChartWidget`.
 pub mod chart_widget {
@@ -726,6 +729,9 @@ pub mod chart_widget {
             /// Show sparkline
             #[prost(bool, tag = "5")]
             pub show_sparkline: bool,
+            /// Text alignment within stat tiles.
+            #[prost(message, optional, tag = "6")]
+            pub text_alignment: ::core::option::Option<super::super::TextAlignment>,
         }
         /// Nested message and enum types in `TilesSettings`.
         pub mod tiles_settings {
@@ -2489,6 +2495,9 @@ pub struct MultiSourceChartWidget {
     /// Threshold settings
     #[prost(message, optional, tag = "12")]
     pub thresholds: ::core::option::Option<Thresholds>,
+    /// Controls visibility of the widget title for all visualization types.
+    #[prost(enumeration = "TitleVisibility", tag = "16")]
+    pub title_visibility: i32,
 }
 /// Nested message and enum types in `MultiSourceChartWidget`.
 pub mod multi_source_chart_widget {
@@ -2982,6 +2991,9 @@ pub mod multi_source_chart_widget {
             /// Show sparkline
             #[prost(bool, tag = "5")]
             pub show_sparkline: bool,
+            /// Text alignment within stat tiles.
+            #[prost(message, optional, tag = "6")]
+            pub text_alignment: ::core::option::Option<super::super::TextAlignment>,
         }
         /// Nested message and enum types in `TilesSettings`.
         pub mod tiles_settings {
@@ -4522,6 +4534,95 @@ impl ::prost::Name for TableSettings {
         "/yandex.cloud.monitoring.v3.TableSettings".into()
     }
 }
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TextAlignment {
+    /// Uses left alignment by default.
+    #[prost(enumeration = "HorizontalAlignment", tag = "1")]
+    pub horizontal: i32,
+    /// Uses top alignment by default.
+    #[prost(enumeration = "VerticalAlignment", tag = "2")]
+    pub vertical: i32,
+}
+impl ::prost::Name for TextAlignment {
+    const NAME: &'static str = "TextAlignment";
+    const PACKAGE: &'static str = "yandex.cloud.monitoring.v3";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.monitoring.v3.TextAlignment".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.monitoring.v3.TextAlignment".into()
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HorizontalAlignment {
+    Unspecified = 0,
+    /// Align text to the left edge of the tile.
+    Left = 1,
+    /// Center text horizontally within the tile.
+    Center = 2,
+    /// Align text to the right edge of the tile.
+    Right = 3,
+}
+impl HorizontalAlignment {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HORIZONTAL_ALIGNMENT_UNSPECIFIED",
+            Self::Left => "HORIZONTAL_ALIGNMENT_LEFT",
+            Self::Center => "HORIZONTAL_ALIGNMENT_CENTER",
+            Self::Right => "HORIZONTAL_ALIGNMENT_RIGHT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HORIZONTAL_ALIGNMENT_UNSPECIFIED" => Some(Self::Unspecified),
+            "HORIZONTAL_ALIGNMENT_LEFT" => Some(Self::Left),
+            "HORIZONTAL_ALIGNMENT_CENTER" => Some(Self::Center),
+            "HORIZONTAL_ALIGNMENT_RIGHT" => Some(Self::Right),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum VerticalAlignment {
+    Unspecified = 0,
+    /// Align text to the top edge of the tile.
+    Top = 1,
+    /// Center text vertically within the tile.
+    Center = 2,
+    /// Align text to the bottom edge of the tile.
+    Bottom = 3,
+}
+impl VerticalAlignment {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "VERTICAL_ALIGNMENT_UNSPECIFIED",
+            Self::Top => "VERTICAL_ALIGNMENT_TOP",
+            Self::Center => "VERTICAL_ALIGNMENT_CENTER",
+            Self::Bottom => "VERTICAL_ALIGNMENT_BOTTOM",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "VERTICAL_ALIGNMENT_UNSPECIFIED" => Some(Self::Unspecified),
+            "VERTICAL_ALIGNMENT_TOP" => Some(Self::Top),
+            "VERTICAL_ALIGNMENT_CENTER" => Some(Self::Center),
+            "VERTICAL_ALIGNMENT_BOTTOM" => Some(Self::Bottom),
+            _ => None,
+        }
+    }
+}
 /// Text widget.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TextWidget {
@@ -4623,6 +4724,38 @@ impl ::prost::Name for Timeline {
     }
     fn type_url() -> ::prost::alloc::string::String {
         "/yandex.cloud.monitoring.v3.Timeline".into()
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum TitleVisibility {
+    /// Preserve the current frontend title display behavior for the selected visualization type.
+    Unspecified = 0,
+    /// Show the widget title.
+    Visible = 1,
+    /// Hide the widget title.
+    Hidden = 2,
+}
+impl TitleVisibility {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "TITLE_VISIBILITY_UNSPECIFIED",
+            Self::Visible => "TITLE_VISIBILITY_VISIBLE",
+            Self::Hidden => "TITLE_VISIBILITY_HIDDEN",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "TITLE_VISIBILITY_UNSPECIFIED" => Some(Self::Unspecified),
+            "TITLE_VISIBILITY_VISIBLE" => Some(Self::Visible),
+            "TITLE_VISIBILITY_HIDDEN" => Some(Self::Hidden),
+            _ => None,
+        }
     }
 }
 /// Title widget.

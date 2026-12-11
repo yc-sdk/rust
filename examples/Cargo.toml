@@ -9,5 +9,5 @@ publish = false
 [dependencies]
 futures-util = "0.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-yc-sdk = "0.1.0"
-yc-sdk-vpc = "0.1.0"
+yc-sdk = "0.2.0"
+yc-sdk-vpc = "0.2.0"

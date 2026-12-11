@@ -11,6 +11,15 @@ impl ConfigurationClient {
         ::yc_sdk::__private::Client::new(sdk, "yandex.cloud.baremetal.v2.ConfigurationService")
             .map(|inner| Self { inner })
     }
+    /// Lists products available for custom server orders.
+    /// (-- api-linter: yc::1702::method-no-resource=disabled --)
+    pub fn list_server_products(&self) -> ListServerProducts {
+        ListServerProducts {
+            client: self.inner.clone(),
+            request: ::core::default::Default::default(),
+            options: ::core::default::Default::default(),
+        }
+    }
     /// Retrieves the list of RentalPeriods for the specified Configuration resource.
     /// (-- api-linter: yc::1702::method-no-resource=disabled --)
     pub fn list_configuration_rental_periods(&self) -> ListConfigurationRentalPeriods {
@@ -41,6 +50,98 @@ impl ConfigurationClient {
             request: ::core::default::Default::default(),
             options: ::core::default::Default::default(),
         }
+    }
+}
+/// Builder for [`ConfigurationClient::list_server_products`].
+#[must_use]
+pub struct ListServerProducts {
+    client: ::yc_sdk::__private::Client,
+    request: super::ListServerProductsRequest,
+    options: ::yc_sdk::__private::CallOptions,
+}
+
+impl ListServerProducts {
+    /// Maximum number of products to return. Defaults to 20.
+    pub fn page_size(mut self, value: i64) -> Self {
+        self.request.page_size = value;
+        self
+    }
+    /// Page token returned by the previous \[ListServerProducts\] call.
+    pub fn page_token(mut self, value: impl ::core::convert::Into<::std::string::String>) -> Self {
+        self.request.page_token = value.into();
+        self
+    }
+    /// Sets the timeout of the call.
+    pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
+        self.options.timeout = ::core::option::Option::Some(timeout);
+        self
+    }
+    /// Adds a header to the call.
+    pub fn header(
+        mut self,
+        name: impl ::core::convert::Into<::std::string::String>,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.options.headers.push((name.into(), value.into()));
+        self
+    }
+    /// Sets the idempotency key of the call.
+    pub fn idempotency_key(
+        mut self,
+        key: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.options.idempotency_key = ::core::option::Option::Some(key.into());
+        self
+    }
+    /// Sends the request.
+    pub async fn send(self) -> ::yc_sdk::Result<super::ListServerProductsResponse> {
+        self.client
+            .unary(
+                "/yandex.cloud.baremetal.v2.ConfigurationService/ListServerProducts",
+                self.request,
+                self.options,
+            )
+            .await
+    }
+    /// Returns the items of all pages as a stream; required fields are checked on the first poll.
+    pub fn items(self) -> ::yc_sdk::BoxStream<super::ServerProduct> {
+        self.client.items(
+            "/yandex.cloud.baremetal.v2.ConfigurationService/ListServerProducts",
+            self.request,
+            self.options,
+            list_server_products_paging(),
+        )
+    }
+    /// Returns all pages as a stream; required fields are checked on the first poll.
+    pub fn pages(self) -> ::yc_sdk::BoxStream<super::ListServerProductsResponse> {
+        self.client.pages(
+            "/yandex.cloud.baremetal.v2.ConfigurationService/ListServerProducts",
+            self.request,
+            self.options,
+            list_server_products_paging(),
+        )
+    }
+}
+fn list_server_products_paging() -> ::yc_sdk::__private::Paging<
+    super::ListServerProductsRequest,
+    super::ListServerProductsResponse,
+    super::ServerProduct,
+> {
+    fn set_page_token(
+        request: &mut super::ListServerProductsRequest,
+        token: ::std::string::String,
+    ) {
+        request.page_token = token;
+    }
+    fn split(
+        response: super::ListServerProductsResponse,
+    ) -> (::std::string::String, ::std::vec::Vec<super::ServerProduct>) {
+        (response.next_page_token, response.server_products)
+    }
+    ::yc_sdk::__private::Paging {
+        set_page_token,
+        split,
+        validate: ::core::option::Option::None,
     }
 }
 /// Builder for [`ConfigurationClient::list_configuration_rental_periods`].

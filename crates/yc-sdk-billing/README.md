@@ -15,7 +15,7 @@ the modules you need.
 | Module | Feature | Clients |
 | --- | --- | --- |
 | `yc_sdk_billing::usage_records::v1` | `usage_records-v1` | `ConsumptionCoreClient`, `MetadataClient` |
-| `yc_sdk_billing::v1` | `v1` | `BillingAccountClient`, `BudgetClient`, `CustomerClient`, `ServiceClient`, `SkuClient` |
+| `yc_sdk_billing::v1` | `v1` | `BillingAccountClient`, `BudgetClient`, `CustomerClient`, `ProductPublicClient`, `ServiceClient`, `SkuClient` |
 
 See the [SDK README](https://github.com/yc-sdk/rust#readme) for setup and usage.
 

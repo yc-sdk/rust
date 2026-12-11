@@ -2520,7 +2520,8 @@ impl ::prost::Name for Monitoring {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LoggingConfig {
-    /// Unsupported. Ignored. Configure monium to enable delivery.
+    /// Deprecated. Use monium instead.
+    /// On create, true enables log delivery to Monium in the cluster folder.
     /// To disable delivery on update, clear logging with the logging update mask.
     #[deprecated]
     #[prost(bool, tag = "1")]
@@ -2551,17 +2552,15 @@ pub mod logging_config {
     /// Destination of log records.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Destination {
-        /// Logs should be written to default log group for specified folder.
-        /// Unsupported. Requests specifying this destination are rejected. Use monium instead.
+        /// Deprecated. Use monium instead. The service ignores this folder ID.
         #[deprecated]
         #[prost(string, tag = "2")]
         FolderId(::prost::alloc::string::String),
-        /// Logs should be written to log group resolved by ID.
-        /// Unsupported. Requests specifying this destination are rejected. Use monium instead.
+        /// Deprecated. Use monium instead. The service ignores this log group ID.
         #[deprecated]
         #[prost(string, tag = "3")]
         LogGroupId(::prost::alloc::string::String),
-        /// Required to enable log delivery. An empty Monium configuration uses the default cluster.
+        /// Enables log delivery to Monium in the cluster folder.
         #[prost(message, tag = "5")]
         Monium(MoniumLoggingConfig),
     }
