@@ -386,6 +386,28 @@ impl Create {
         self.request.labels = value;
         self
     }
+    /// Whether the application is visible to assigned users in the My Applications portal.
+    /// Default value: false.
+    pub fn visible_in_my_apps(mut self, value: bool) -> Self {
+        self.request.visible_in_my_apps = value;
+        self
+    }
+    /// Optional URL used by SP to redirect the user to after successful authentication.
+    pub fn target_link_uri(
+        mut self,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.request.target_link_uri = value.into();
+        self
+    }
+    /// Convenient name of the application.
+    pub fn display_name(
+        mut self,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.request.display_name = value.into();
+        self
+    }
     /// Sets the timeout of the call.
     pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
         self.options.timeout = ::core::option::Option::Some(timeout);
@@ -469,6 +491,28 @@ impl Update {
         value: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
     ) -> Self {
         self.request.labels = value;
+        self
+    }
+    /// Whether the application is visible to assigned users in the My Applications portal.
+    /// Default value: false.
+    pub fn visible_in_my_apps(mut self, value: bool) -> Self {
+        self.request.visible_in_my_apps = value;
+        self
+    }
+    /// Optional URL used by SP to redirect the user to after successful authentication.
+    pub fn target_link_uri(
+        mut self,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.request.target_link_uri = value.into();
+        self
+    }
+    /// Convenient name of the application.
+    pub fn display_name(
+        mut self,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.request.display_name = value.into();
         self
     }
     /// Sets the timeout of the call.

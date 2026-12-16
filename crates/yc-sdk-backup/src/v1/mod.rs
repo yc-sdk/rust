@@ -663,6 +663,102 @@ impl ::prost::Name for GetBackupRequest {
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CreateExportRequest {
+    /// Folder ID of the backup.
+    #[prost(string, tag = "1")]
+    pub folder_id: ::prost::alloc::string::String,
+    /// ID of the backup to export.
+    #[prost(string, tag = "2")]
+    pub backup_id: ::prost::alloc::string::String,
+    /// Destination settings for the exported disk images.
+    #[prost(message, optional, tag = "3")]
+    pub settings: ::core::option::Option<ExportSettings>,
+}
+impl ::prost::Name for CreateExportRequest {
+    const NAME: &'static str = "CreateExportRequest";
+    const PACKAGE: &'static str = "yandex.cloud.backup.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.backup.v1.CreateExportRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.backup.v1.CreateExportRequest".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ExportSettings {
+    /// Object Storage bucket receiving the exported RAW disk images.
+    /// The bucket must belong to the same cloud as the backup.
+    #[prost(string, tag = "1")]
+    pub bucket: ::prost::alloc::string::String,
+    /// Object key prefix for exported disk images.
+    #[prost(string, tag = "2")]
+    pub prefix: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ExportSettings {
+    const NAME: &'static str = "ExportSettings";
+    const PACKAGE: &'static str = "yandex.cloud.backup.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.backup.v1.ExportSettings".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.backup.v1.ExportSettings".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CreateExportMetadata {
+    /// ID of the backup being exported.
+    #[prost(string, tag = "1")]
+    pub backup_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for CreateExportMetadata {
+    const NAME: &'static str = "CreateExportMetadata";
+    const PACKAGE: &'static str = "yandex.cloud.backup.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.backup.v1.CreateExportMetadata".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.backup.v1.CreateExportMetadata".into()
+    }
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CreateExportResponse {
+    /// Export operations for the disks in the backup.
+    #[prost(message, repeated, tag = "1")]
+    pub exports: ::prost::alloc::vec::Vec<create_export_response::DiskExport>,
+}
+/// Nested message and enum types in `CreateExportResponse`.
+pub mod create_export_response {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct DiskExport {
+        /// ID of the disk being exported.
+        #[prost(string, tag = "1")]
+        pub disk_id: ::prost::alloc::string::String,
+        /// ID of the operation tracking the disk export to completion.
+        #[prost(string, tag = "2")]
+        pub operation_id: ::prost::alloc::string::String,
+    }
+    impl ::prost::Name for DiskExport {
+        const NAME: &'static str = "DiskExport";
+        const PACKAGE: &'static str = "yandex.cloud.backup.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.backup.v1.CreateExportResponse.DiskExport".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.backup.v1.CreateExportResponse.DiskExport".into()
+        }
+    }
+}
+impl ::prost::Name for CreateExportResponse {
+    const NAME: &'static str = "CreateExportResponse";
+    const PACKAGE: &'static str = "yandex.cloud.backup.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.backup.v1.CreateExportResponse".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.backup.v1.CreateExportResponse".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct StartRecoveryRequest {
     /// Destination Compute Cloud instance ID to which backup should be applied.
     #[prost(string, tag = "1")]
@@ -3277,6 +3373,43 @@ impl ::yc_sdk::__private::Validate for GetBackupRequest {
             return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
                 "yandex.cloud.backup.v1.GetBackupRequest",
                 "folder_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for CreateExportRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.folder_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.backup.v1.CreateExportRequest",
+                "folder_id",
+            ));
+        }
+        if self.backup_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.backup.v1.CreateExportRequest",
+                "backup_id",
+            ));
+        }
+        if self.settings.is_none() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.backup.v1.CreateExportRequest",
+                "settings",
+            ));
+        }
+        if let ::core::option::Option::Some(v) = &self.settings {
+            <ExportSettings as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for ExportSettings {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.bucket.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.backup.v1.ExportSettings",
+                "bucket",
             ));
         }
         ::core::result::Result::Ok(())

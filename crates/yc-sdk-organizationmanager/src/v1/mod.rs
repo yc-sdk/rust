@@ -83,6 +83,7 @@ impl ::prost::Name for GroupMapping {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetGroupMappingRequest {
+    /// ID of the federation.
     #[prost(string, tag = "1")]
     pub federation_id: ::prost::alloc::string::String,
 }
@@ -98,6 +99,7 @@ impl ::prost::Name for GetGroupMappingRequest {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetGroupMappingResponse {
+    /// Group mapping for the federation.
     #[prost(message, optional, tag = "1")]
     pub group_mapping: ::core::option::Option<GroupMapping>,
 }
@@ -132,6 +134,7 @@ impl ::prost::Name for CreateGroupMappingRequest {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CreateGroupMappingMetadata {
+    /// ID of the federation.
     #[prost(string, tag = "1")]
     pub federation_id: ::prost::alloc::string::String,
 }
@@ -170,6 +173,7 @@ impl ::prost::Name for UpdateGroupMappingRequest {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct UpdateGroupMappingMetadata {
+    /// ID of the federation.
     #[prost(string, tag = "1")]
     pub federation_id: ::prost::alloc::string::String,
 }
@@ -201,6 +205,7 @@ impl ::prost::Name for DeleteGroupMappingRequest {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DeleteGroupMappingMetadata {
+    /// ID of the federation.
     #[prost(string, tag = "1")]
     pub federation_id: ::prost::alloc::string::String,
 }
@@ -237,8 +242,10 @@ impl ::prost::Name for UpdateGroupMappingItemsRequest {
 /// Message describes the user's request to change (add or remove) a single group mapping.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupMappingItemDelta {
+    /// Group mapping item to add or remove.
     #[prost(message, optional, tag = "1")]
     pub item: ::core::option::Option<GroupMappingItem>,
+    /// Action to apply to the item.
     #[prost(enumeration = "group_mapping_item_delta::Action", tag = "2")]
     pub action: i32,
 }
@@ -288,6 +295,7 @@ impl ::prost::Name for GroupMappingItemDelta {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct UpdateGroupMappingItemsMetadata {
+    /// ID of the federation.
     #[prost(string, tag = "1")]
     pub federation_id: ::prost::alloc::string::String,
 }
@@ -319,12 +327,16 @@ impl ::prost::Name for UpdateGroupMappingItemsResponse {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListGroupMappingItemsRequest {
+    /// ID of the federation.
     #[prost(string, tag = "1")]
     pub federation_id: ::prost::alloc::string::String,
+    /// Maximum number of items to return.
     #[prost(int64, tag = "2")]
     pub page_size: i64,
+    /// Page token from the previous list response.
     #[prost(string, tag = "3")]
     pub page_token: ::prost::alloc::string::String,
+    /// Filter by `external_group_id` or `internal_group_id`.
     #[prost(string, tag = "4")]
     pub filter: ::prost::alloc::string::String,
 }
@@ -340,8 +352,10 @@ impl ::prost::Name for ListGroupMappingItemsRequest {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListGroupMappingItemsResponse {
+    /// Group mapping items for the federation.
     #[prost(message, repeated, tag = "1")]
     pub group_mapping_items: ::prost::alloc::vec::Vec<GroupMappingItem>,
+    /// Token for the next page. Empty when there are no more results.
     #[prost(string, tag = "2")]
     pub next_page_token: ::prost::alloc::string::String,
 }

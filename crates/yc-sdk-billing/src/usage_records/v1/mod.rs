@@ -346,6 +346,39 @@ impl Currency {
         }
     }
 }
+/// Enum for supported ordering modes
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum OrderingMode {
+    /// Unspecified ordering mode.
+    Unspecified = 0,
+    /// ascending order
+    Asc = 1,
+    /// descending order
+    Desc = 2,
+}
+impl OrderingMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ORDERING_MODE_UNSPECIFIED",
+            Self::Asc => "ORDERING_MODE_ASC",
+            Self::Desc => "ORDERING_MODE_DESC",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ORDERING_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "ORDERING_MODE_ASC" => Some(Self::Asc),
+            "ORDERING_MODE_DESC" => Some(Self::Desc),
+            _ => None,
+        }
+    }
+}
 /// Usage and billing data for the billing account entity in the report.
 /// This represents the second level in the response structure hierarchy (entity-level totals),
 /// containing both summary data for the specified billing account across the entire period and a time series breakdown.
@@ -1155,6 +1188,211 @@ impl ::prost::Name for CreditDetails {
         "/yandex.cloud.billing.usage_records.v1.CreditDetails".into()
     }
 }
+/// ExporterTask represents an async task that periodically exports consumption reports to S3 in CSV format.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ExporterTask {
+    /// The unique id of exporter task
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    /// Id of billing account, for that exporter task is created
+    #[prost(string, tag = "2")]
+    pub billing_account_id: ::prost::alloc::string::String,
+    /// Current exporter task state
+    #[prost(enumeration = "ExporterTaskState", tag = "3")]
+    pub state: i32,
+    /// Human-readable fail reason of exporter task.
+    /// Is returned, if exporter-task is in `failed` state
+    #[prost(string, tag = "4")]
+    pub fail_reason: ::prost::alloc::string::String,
+    /// The time, when exporter task failed with provided fail reason.
+    /// Is returned, if exporter-task is in `failed` state.
+    #[prost(message, optional, tag = "5")]
+    pub failed_at: ::core::option::Option<::prost_types::Timestamp>,
+    /// The type of exporter task.
+    #[prost(enumeration = "ExporterTaskType", tag = "6")]
+    pub r#type: i32,
+    /// The list of parameters, that are using to run exporter-task.
+    #[prost(message, optional, tag = "7")]
+    pub parameters: ::core::option::Option<ExporterTaskParameters>,
+    /// The subject id, that calls exporter-task creation.
+    #[prost(string, tag = "8")]
+    pub created_by: ::prost::alloc::string::String,
+    /// The time of exporter task creation.
+    #[prost(message, optional, tag = "9")]
+    pub created_at: ::core::option::Option<::prost_types::Timestamp>,
+    /// The time of last exporter task update.
+    #[prost(message, optional, tag = "10")]
+    pub updated_at: ::core::option::Option<::prost_types::Timestamp>,
+}
+impl ::prost::Name for ExporterTask {
+    const NAME: &'static str = "ExporterTask";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ExporterTask".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ExporterTask".into()
+    }
+}
+/// ExporterTaskParameters contains parameters, that are using to run exporter-task
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ExporterTaskParameters {
+    /// The name of S3 bucket where usage records will be exported
+    #[prost(string, tag = "1")]
+    pub bucket: ::prost::alloc::string::String,
+    /// The path prefix within the bucket for organizing exported files
+    #[prost(string, tag = "2")]
+    pub prefix: ::prost::alloc::string::String,
+    /// Locale for the exported data (`en` or `ru`)
+    #[prost(string, tag = "3")]
+    pub locale: ::prost::alloc::string::String,
+    /// If true, result consumption report is aggregated by resources
+    #[prost(bool, tag = "4")]
+    pub include_resources: bool,
+    /// If true, include subaccounts data in the exported consumption report
+    #[prost(bool, tag = "9")]
+    pub include_subaccounts: bool,
+    /// ID of the cloud that owns the export bucket, when it is linked to the billing account.
+    #[prost(string, tag = "5")]
+    pub cloud_id: ::prost::alloc::string::String,
+    /// ID of the folder that contains the export bucket, when its cloud is linked to the billing account.
+    #[prost(string, tag = "6")]
+    pub folder_id: ::prost::alloc::string::String,
+    /// ID of the service account used to upload reports to Object Storage.
+    #[prost(string, optional, tag = "8")]
+    pub client_service_account: ::core::option::Option<::prost::alloc::string::String>,
+}
+impl ::prost::Name for ExporterTaskParameters {
+    const NAME: &'static str = "ExporterTaskParameters";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ExporterTaskParameters".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ExporterTaskParameters".into()
+    }
+}
+/// ExporterTaskState represents the state of exporter task
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ExporterTaskState {
+    /// unknown exporter task state
+    Unspecified = 0,
+    /// task is active
+    Active = 1,
+    /// task failed by some reason
+    Failed = 2,
+    /// task is going to be deleted soon
+    Deleting = 3,
+    /// task is deleted and is not run anymore
+    Deleted = 4,
+}
+impl ExporterTaskState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EXPORTER_TASK_STATE_UNSPECIFIED",
+            Self::Active => "ACTIVE",
+            Self::Failed => "FAILED",
+            Self::Deleting => "DELETING",
+            Self::Deleted => "DELETED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EXPORTER_TASK_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "ACTIVE" => Some(Self::Active),
+            "FAILED" => Some(Self::Failed),
+            "DELETING" => Some(Self::Deleting),
+            "DELETED" => Some(Self::Deleted),
+            _ => None,
+        }
+    }
+}
+/// ExporterTaskType represents the type of exporter task.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ExporterTaskType {
+    /// unknown exporter task type
+    Unspecified = 0,
+    /// export to s3
+    S3 = 1,
+}
+impl ExporterTaskType {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EXPORTER_TASK_TYPE_UNSPECIFIED",
+            Self::S3 => "S3",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EXPORTER_TASK_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
+            "S3" => Some(Self::S3),
+            _ => None,
+        }
+    }
+}
+/// ExporterTaskListOrderingField represents the field for ordering
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ExporterTaskListOrderingField {
+    /// Sorts tasks by ID in the requested direction, ascending by default.
+    Unspecified = 0,
+    /// ordering by bucket
+    Bucket = 1,
+    /// ordering by include_resources
+    IncludeResources = 2,
+    /// ordering by state
+    State = 3,
+    /// ordering by created_at
+    CreatedAt = 4,
+    /// ordering by updated_at
+    UpdatedAt = 5,
+    /// ordering by include_subaccounts
+    IncludeSubaccounts = 6,
+}
+impl ExporterTaskListOrderingField {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EXPORTER_TASK_LIST_ORDERING_FIELD_UNSPECIFIED",
+            Self::Bucket => "EXPORTER_TASK_LIST_ORDERING_FIELD_BUCKET",
+            Self::IncludeResources => "EXPORTER_TASK_LIST_ORDERING_FIELD_INCLUDE_RESOURCES",
+            Self::State => "EXPORTER_TASK_LIST_ORDERING_FIELD_STATE",
+            Self::CreatedAt => "EXPORTER_TASK_LIST_ORDERING_FIELD_CREATED_AT",
+            Self::UpdatedAt => "EXPORTER_TASK_LIST_ORDERING_FIELD_UPDATED_AT",
+            Self::IncludeSubaccounts => "EXPORTER_TASK_LIST_ORDERING_FIELD_INCLUDE_SUBACCOUNTS",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EXPORTER_TASK_LIST_ORDERING_FIELD_UNSPECIFIED" => Some(Self::Unspecified),
+            "EXPORTER_TASK_LIST_ORDERING_FIELD_BUCKET" => Some(Self::Bucket),
+            "EXPORTER_TASK_LIST_ORDERING_FIELD_INCLUDE_RESOURCES" => Some(Self::IncludeResources),
+            "EXPORTER_TASK_LIST_ORDERING_FIELD_STATE" => Some(Self::State),
+            "EXPORTER_TASK_LIST_ORDERING_FIELD_CREATED_AT" => Some(Self::CreatedAt),
+            "EXPORTER_TASK_LIST_ORDERING_FIELD_UPDATED_AT" => Some(Self::UpdatedAt),
+            "EXPORTER_TASK_LIST_ORDERING_FIELD_INCLUDE_SUBACCOUNTS" => {
+                Some(Self::IncludeSubaccounts)
+            }
+            _ => None,
+        }
+    }
+}
 /// GetUsageRequest request for retrieving usage metadata
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetUsageRequest {
@@ -1665,6 +1903,533 @@ impl ::prost::Name for GetResourcesResponse {
         "/yandex.cloud.billing.usage_records.v1.GetResourcesResponse".into()
     }
 }
+/// CreatePeriodicReportRequest contains parameters to starts new periodic report generation.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CreatePeriodicReportRequest {
+    /// Billing account ID, for that periodic report should be created (required)
+    #[prost(string, tag = "1")]
+    pub billing_account_id: ::prost::alloc::string::String,
+    /// The name of S3 bucket, where reports should be stored (required)
+    #[prost(string, tag = "2")]
+    pub bucket: ::prost::alloc::string::String,
+    /// The path prefix inside bucket, where reports should be stored. If not provided, reports will be stored in bucket root.
+    #[prost(string, tag = "3")]
+    pub prefix: ::prost::alloc::string::String,
+    /// Locale for reports: `ru` or `en` (required)
+    #[prost(string, tag = "4")]
+    pub locale: ::prost::alloc::string::String,
+    /// If true, result consumption report is aggregated by resources
+    #[prost(bool, tag = "5")]
+    pub include_resources: bool,
+    /// If true, include subaccounts data in the exported consumption report
+    #[prost(bool, tag = "9")]
+    pub include_subaccounts: bool,
+    /// The begin of past period for consumption report. If not specified, no past period will be exported.
+    #[prost(message, optional, tag = "6")]
+    pub start_date: ::core::option::Option<::prost_types::Timestamp>,
+    /// The end of past period for consumption report. If only `start_date` is specified, it is equal to it.
+    #[prost(message, optional, tag = "7")]
+    pub end_date: ::core::option::Option<::prost_types::Timestamp>,
+    /// ID of the service account used to upload reports to Object Storage.
+    #[prost(string, tag = "8")]
+    pub client_service_account: ::prost::alloc::string::String,
+}
+impl ::prost::Name for CreatePeriodicReportRequest {
+    const NAME: &'static str = "CreatePeriodicReportRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.CreatePeriodicReportRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.CreatePeriodicReportRequest".into()
+    }
+}
+/// CreatePeriodicReportMetadata is the operation metadata for generating periodic report operation
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CreatePeriodicReportMetadata {
+    /// Billing account ID, for that periodic report should be created
+    #[prost(string, tag = "1")]
+    pub billing_account_id: ::prost::alloc::string::String,
+    /// Bucket name to store reports
+    #[prost(string, tag = "2")]
+    pub bucket: ::prost::alloc::string::String,
+    /// ID of the service account used to upload reports to Object Storage.
+    #[prost(string, optional, tag = "4")]
+    pub client_service_account: ::core::option::Option<::prost::alloc::string::String>,
+}
+impl ::prost::Name for CreatePeriodicReportMetadata {
+    const NAME: &'static str = "CreatePeriodicReportMetadata";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.CreatePeriodicReportMetadata".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.CreatePeriodicReportMetadata".into()
+    }
+}
+/// ListPeriodicReportsRequest contains parameters to get paginated list exporter tasks for provided BA
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListPeriodicReportsRequest {
+    /// Billing account ID, that owns exporter tasks (required)
+    #[prost(string, tag = "1")]
+    pub billing_account_id: ::prost::alloc::string::String,
+    /// The list of exporter-task ids to filter result. If not set or empty, all ids are taken.
+    #[prost(string, repeated, tag = "2")]
+    pub ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The list of buckets for exporter-tasks to filter result. If not set or empty, all buckets are taken.
+    #[prost(string, repeated, tag = "3")]
+    pub buckets: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The list of exporter-task prefixes to filter result. If not set or empty, all prefixes are taken.
+    #[prost(string, repeated, tag = "4")]
+    pub prefixes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The field, that should be used to sort results.
+    #[prost(enumeration = "ExporterTaskListOrderingField", tag = "5")]
+    pub order_by: i32,
+    /// The ordering mode (ascending or descending).
+    #[prost(enumeration = "OrderingMode", tag = "6")]
+    pub ordering_mode: i32,
+    /// How many tasks should be returned for one page. Default value is 100.
+    #[prost(int64, tag = "7")]
+    pub page_size: i64,
+    /// The page token to provide results for specific page. Is empty for the first page and should be taken from the response of previous pages for the next ones.
+    #[prost(string, tag = "8")]
+    pub page_token: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ListPeriodicReportsRequest {
+    const NAME: &'static str = "ListPeriodicReportsRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ListPeriodicReportsRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ListPeriodicReportsRequest".into()
+    }
+}
+/// ExporterTaskList is the response for getting paginated list of exporter tasks
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ExporterTaskList {
+    /// Periodic reports included in this page.
+    #[prost(message, repeated, tag = "1")]
+    pub tasks: ::prost::alloc::vec::Vec<ExporterTask>,
+    /// Token for the next page. An empty value indicates the last page.
+    #[prost(string, tag = "2")]
+    pub next_page_token: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ExporterTaskList {
+    const NAME: &'static str = "ExporterTaskList";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ExporterTaskList".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ExporterTaskList".into()
+    }
+}
+/// DeletePeriodicReportRequest contains parameters for delete exporter task operation
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeletePeriodicReportRequest {
+    /// Exporter task id, that should be deleted (required)
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    /// Billing account ID, who owns exporter task (required)
+    #[prost(string, tag = "2")]
+    pub billing_account_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for DeletePeriodicReportRequest {
+    const NAME: &'static str = "DeletePeriodicReportRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.DeletePeriodicReportRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.DeletePeriodicReportRequest".into()
+    }
+}
+/// DeletePeriodicReportMetadata is the operation metadata for delete exporter-task operation
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeletePeriodicReportMetadata {
+    /// Billing account ID
+    #[prost(string, tag = "1")]
+    pub billing_account_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for DeletePeriodicReportMetadata {
+    const NAME: &'static str = "DeletePeriodicReportMetadata";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.DeletePeriodicReportMetadata".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.DeletePeriodicReportMetadata".into()
+    }
+}
+/// ResumePeriodicReportRequest contains parameters for resume exporter task operation
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ResumePeriodicReportRequest {
+    /// Exporter task id (required)
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    /// Billing account ID, for that exporter task is created (required)
+    #[prost(string, tag = "2")]
+    pub billing_account_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ResumePeriodicReportRequest {
+    const NAME: &'static str = "ResumePeriodicReportRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ResumePeriodicReportRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ResumePeriodicReportRequest".into()
+    }
+}
+/// ResumePeriodicReportMetadata is the operation metadata for resume exporter-task operation
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ResumePeriodicReportMetadata {
+    /// Billing account ID
+    #[prost(string, tag = "1")]
+    pub billing_account_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ResumePeriodicReportMetadata {
+    const NAME: &'static str = "ResumePeriodicReportMetadata";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ResumePeriodicReportMetadata".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ResumePeriodicReportMetadata".into()
+    }
+}
+/// ForceReexportRequest contains parameters for force-reexport exporter task operation
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ForceReexportRequest {
+    /// Exporter task id (required)
+    #[prost(string, tag = "1")]
+    pub exporter_task_id: ::prost::alloc::string::String,
+    /// Billing account ID, for that exporter task is created (required)
+    #[prost(string, tag = "2")]
+    pub billing_account_id: ::prost::alloc::string::String,
+    /// Start date for force-reexport
+    #[prost(message, optional, tag = "3")]
+    pub start_date: ::core::option::Option<::prost_types::Timestamp>,
+    /// End date for force-reexport
+    #[prost(message, optional, tag = "4")]
+    pub end_date: ::core::option::Option<::prost_types::Timestamp>,
+}
+impl ::prost::Name for ForceReexportRequest {
+    const NAME: &'static str = "ForceReexportRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ForceReexportRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ForceReexportRequest".into()
+    }
+}
+/// ForceReexportMetadata contains parameters for force-reexport exporter task operation
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ForceReexportMetadata {
+    /// Exporter task id (required)
+    #[prost(string, tag = "1")]
+    pub exporter_task_id: ::prost::alloc::string::String,
+    /// Billing account ID, for that exporter task is created (required)
+    #[prost(string, tag = "2")]
+    pub billing_account_id: ::prost::alloc::string::String,
+    /// Start date for force-reexport
+    #[prost(message, optional, tag = "3")]
+    pub start_date: ::core::option::Option<::prost_types::Timestamp>,
+    /// End date for force-reexport
+    #[prost(message, optional, tag = "4")]
+    pub end_date: ::core::option::Option<::prost_types::Timestamp>,
+}
+impl ::prost::Name for ForceReexportMetadata {
+    const NAME: &'static str = "ForceReexportMetadata";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ForceReexportMetadata".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ForceReexportMetadata".into()
+    }
+}
+/// ExportSingleReportRequest contains parameters for report generation
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ExportSingleReportRequest {
+    /// Billing account ID (required)
+    #[prost(string, tag = "1")]
+    pub billing_account_id: ::prost::alloc::string::String,
+    /// The begin of consumption period. Is rounded up to days (required)
+    #[prost(message, optional, tag = "2")]
+    pub start_date: ::core::option::Option<::prost_types::Timestamp>,
+    /// End of the consumption period, rounded up to a day.
+    #[prost(message, optional, tag = "3")]
+    pub end_date: ::core::option::Option<::prost_types::Timestamp>,
+    /// If true, include subaccounts data in the exported consumption report
+    #[prost(bool, tag = "4")]
+    pub include_subaccounts: bool,
+    /// The type of report to generate.
+    /// If not specified, a full report without resources (EXPORT_REPORT_TYPE_FULL_WITHOUT_RESOURCES) is generated
+    #[prost(enumeration = "ExportReportType", tag = "5")]
+    pub report_type: i32,
+    /// The output format of the report file (CSV or XLSX).
+    /// If not specified, CSV (EXPORT_FORMAT_TYPE_CSV) is used
+    #[prost(enumeration = "ExportFormatType", tag = "6")]
+    pub format: i32,
+    /// Optional. List of cloud IDs to filter the data.
+    /// If specified, only usage data from these clouds will be included in the report.
+    /// If omitted, data from all clouds available to the billing account will be included.
+    /// The filter is applied with OR logic (results include data matching any of the specified cloud IDs).
+    #[prost(string, repeated, tag = "7")]
+    pub cloud_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Optional. List of folder IDs to filter the data.
+    /// If specified, only usage data from these folders will be included in the report.
+    /// If omitted, data from all folders available to the billing account will be included.
+    /// The filter is applied with OR logic (results include data matching any of the specified folder IDs).
+    #[prost(string, repeated, tag = "8")]
+    pub folder_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Optional. List of service IDs to filter the data.
+    /// If specified, only usage data from these services will be included.
+    /// If omitted, data from all services used by the billing account will be included.
+    /// The filter is applied with OR logic (results include data matching any of the specified service IDs).
+    #[prost(string, repeated, tag = "9")]
+    pub service_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Optional. List of SKU (Stock Keeping Unit) IDs to filter the data.
+    /// If specified, only usage data from these specific SKUs will be included.
+    /// If omitted, data from all SKUs used by the billing account will be included.
+    /// The filter is applied with OR logic (results include data matching any of the specified SKU IDs).
+    #[prost(string, repeated, tag = "10")]
+    pub sku_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Optional. List of resource IDs to filter the data.
+    /// If specified, only usage data from these specific resources will be included.
+    /// If omitted, data from all resources used by the billing account will be included.
+    /// The filter is applied with OR logic (results include data matching any of the specified resource IDs).
+    #[prost(string, repeated, tag = "11")]
+    pub resource_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Optional. List of service instance IDs to filter the data.
+    /// If specified, only usage data from these specific service instances will be included.
+    /// If omitted, data from all service instances used by the billing account will be included.
+    /// The filter is applied with OR logic (results include data matching any of the specified service instance IDs).
+    #[prost(string, repeated, tag = "12")]
+    pub service_instance_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Optional. Filter by labels: key is label key, value is list of label values to match.
+    /// The filter logic is (value1 OR value2 OR ...) for each key, and between different keys
+    /// depends on `labels_or_filter_logic`.
+    #[prost(map = "string, message", tag = "13")]
+    pub labels: ::std::collections::HashMap<::prost::alloc::string::String, LabelList>,
+    /// Optional. Controls the logic for combining different label filters.
+    /// When false (default): AND logic between different label keys.
+    /// When true: OR logic between different label keys.
+    /// Within each label key, multiple values are always combined with OR logic.
+    #[prost(bool, tag = "14")]
+    pub labels_or_filter_logic: bool,
+    /// Optional. List of billing account IDs to filter the data.
+    /// Has effect only when `include_subaccounts` is true: it narrows down which subaccounts
+    /// of the billing account are included in the report (and in the adjustments summary).
+    /// If omitted while `include_subaccounts` is true, data from all subaccounts is included.
+    /// Has no effect when `include_subaccounts` is false.
+    #[prost(string, repeated, tag = "15")]
+    pub billing_account_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+impl ::prost::Name for ExportSingleReportRequest {
+    const NAME: &'static str = "ExportSingleReportRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ExportSingleReportRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ExportSingleReportRequest".into()
+    }
+}
+/// ExportSingleReportMetadata is the operation metadata for generating report operation
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ExportSingleReportMetadata {
+    /// Billing account ID
+    #[prost(string, tag = "1")]
+    pub billing_account_id: ::prost::alloc::string::String,
+    /// The type of the generated report
+    #[prost(enumeration = "ExportReportType", tag = "2")]
+    pub report_type: i32,
+    /// The output format of the generated report
+    #[prost(enumeration = "ExportFormatType", tag = "3")]
+    pub format: i32,
+}
+impl ::prost::Name for ExportSingleReportMetadata {
+    const NAME: &'static str = "ExportSingleReportMetadata";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ExportSingleReportMetadata".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ExportSingleReportMetadata".into()
+    }
+}
+/// ExportSingleReportResponse contains the link of report generation after completion
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ExportSingleReportResponse {
+    /// The url to the report
+    #[prost(string, tag = "1")]
+    pub url: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ExportSingleReportResponse {
+    const NAME: &'static str = "ExportSingleReportResponse";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.ExportSingleReportResponse".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.ExportSingleReportResponse".into()
+    }
+}
+/// PdfReportRequest contain fields for generating PDF report
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PdfReportRequest {
+    /// Billing account ID (required)
+    #[prost(string, tag = "1")]
+    pub billing_account_id: ::prost::alloc::string::String,
+    /// The begin of consumption period. Is rounded up to days (required)
+    #[prost(message, optional, tag = "2")]
+    pub start_date: ::core::option::Option<::prost_types::Timestamp>,
+    /// The end of consumption period. Is rounded up to days (required)
+    #[prost(message, optional, tag = "3")]
+    pub end_date: ::core::option::Option<::prost_types::Timestamp>,
+}
+impl ::prost::Name for PdfReportRequest {
+    const NAME: &'static str = "PdfReportRequest";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.PdfReportRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.PdfReportRequest".into()
+    }
+}
+/// PDFReportMetadata is the operation metadata for generating PDF report operation
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PdfReportMetadata {
+    /// Billing account ID
+    #[prost(string, tag = "1")]
+    pub billing_account_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for PdfReportMetadata {
+    const NAME: &'static str = "PdfReportMetadata";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.PdfReportMetadata".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.PdfReportMetadata".into()
+    }
+}
+/// PdfReportLinkResponse contains the link to download the PDF report after generation
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PdfReportLinkResponse {
+    /// The url to the report
+    #[prost(string, tag = "1")]
+    pub url: ::prost::alloc::string::String,
+}
+impl ::prost::Name for PdfReportLinkResponse {
+    const NAME: &'static str = "PdfReportLinkResponse";
+    const PACKAGE: &'static str = "yandex.cloud.billing.usage_records.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.billing.usage_records.v1.PdfReportLinkResponse".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.billing.usage_records.v1.PdfReportLinkResponse".into()
+    }
+}
+/// ExportReportType defines the type of the generated report.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ExportReportType {
+    /// Report type is not specified; treated as EXPORT_REPORT_TYPE_FULL_WITHOUT_RESOURCES
+    Unspecified = 0,
+    /// Full row-by-row export including per-resource rows
+    FullWithResources = 1,
+    /// Full row-by-row export without per-resource rows
+    FullWithoutResources = 2,
+    /// Aggregated export: one row per billing account
+    AggregatedByBa = 3,
+    /// Aggregated export: one row per billing account and cloud
+    AggregatedByCloud = 4,
+    /// Aggregated export: one row per billing account and folder
+    AggregatedByFolder = 5,
+    /// Aggregated export: one row per billing account and service
+    AggregatedByService = 6,
+    /// Aggregated export: one row per billing account and SKU
+    AggregatedBySku = 7,
+    /// Detailed export without labels: one row per billing account, date, cloud, folder and SKU
+    DetailedBySku = 8,
+    /// Detailed export without labels: one row per billing account, date, cloud, folder, SKU and resource
+    DetailedByResource = 9,
+}
+impl ExportReportType {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EXPORT_REPORT_TYPE_UNSPECIFIED",
+            Self::FullWithResources => "EXPORT_REPORT_TYPE_FULL_WITH_RESOURCES",
+            Self::FullWithoutResources => "EXPORT_REPORT_TYPE_FULL_WITHOUT_RESOURCES",
+            Self::AggregatedByBa => "EXPORT_REPORT_TYPE_AGGREGATED_BY_BA",
+            Self::AggregatedByCloud => "EXPORT_REPORT_TYPE_AGGREGATED_BY_CLOUD",
+            Self::AggregatedByFolder => "EXPORT_REPORT_TYPE_AGGREGATED_BY_FOLDER",
+            Self::AggregatedByService => "EXPORT_REPORT_TYPE_AGGREGATED_BY_SERVICE",
+            Self::AggregatedBySku => "EXPORT_REPORT_TYPE_AGGREGATED_BY_SKU",
+            Self::DetailedBySku => "EXPORT_REPORT_TYPE_DETAILED_BY_SKU",
+            Self::DetailedByResource => "EXPORT_REPORT_TYPE_DETAILED_BY_RESOURCE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EXPORT_REPORT_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
+            "EXPORT_REPORT_TYPE_FULL_WITH_RESOURCES" => Some(Self::FullWithResources),
+            "EXPORT_REPORT_TYPE_FULL_WITHOUT_RESOURCES" => Some(Self::FullWithoutResources),
+            "EXPORT_REPORT_TYPE_AGGREGATED_BY_BA" => Some(Self::AggregatedByBa),
+            "EXPORT_REPORT_TYPE_AGGREGATED_BY_CLOUD" => Some(Self::AggregatedByCloud),
+            "EXPORT_REPORT_TYPE_AGGREGATED_BY_FOLDER" => Some(Self::AggregatedByFolder),
+            "EXPORT_REPORT_TYPE_AGGREGATED_BY_SERVICE" => Some(Self::AggregatedByService),
+            "EXPORT_REPORT_TYPE_AGGREGATED_BY_SKU" => Some(Self::AggregatedBySku),
+            "EXPORT_REPORT_TYPE_DETAILED_BY_SKU" => Some(Self::DetailedBySku),
+            "EXPORT_REPORT_TYPE_DETAILED_BY_RESOURCE" => Some(Self::DetailedByResource),
+            _ => None,
+        }
+    }
+}
+/// ExportFormatType defines the output file format of the generated report.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ExportFormatType {
+    /// Format is not specified; treated as EXPORT_FORMAT_TYPE_CSV
+    Unspecified = 0,
+    /// Comma-separated values (CSV) file
+    Csv = 1,
+    /// Office Open XML spreadsheet (XLSX) file
+    Xlsx = 2,
+}
+impl ExportFormatType {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EXPORT_FORMAT_TYPE_UNSPECIFIED",
+            Self::Csv => "EXPORT_FORMAT_TYPE_CSV",
+            Self::Xlsx => "EXPORT_FORMAT_TYPE_XLSX",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EXPORT_FORMAT_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
+            "EXPORT_FORMAT_TYPE_CSV" => Some(Self::Csv),
+            "EXPORT_FORMAT_TYPE_XLSX" => Some(Self::Xlsx),
+            _ => None,
+        }
+    }
+}
 impl ::yc_sdk::__private::Validate for UsageReportRequest {
     fn validate(&self) -> ::yc_sdk::Result<()> {
         if self.billing_account_id.is_empty() {
@@ -1809,6 +2574,189 @@ impl ::yc_sdk::__private::Validate for GetResourcesRequest {
         ::core::result::Result::Ok(())
     }
 }
+impl ::yc_sdk::__private::Validate for CreatePeriodicReportRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.billing_account_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.CreatePeriodicReportRequest",
+                "billing_account_id",
+            ));
+        }
+        if self.bucket.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.CreatePeriodicReportRequest",
+                "bucket",
+            ));
+        }
+        if self.locale.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.CreatePeriodicReportRequest",
+                "locale",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for ListPeriodicReportsRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.billing_account_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ListPeriodicReportsRequest",
+                "billing_account_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for DeletePeriodicReportRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.DeletePeriodicReportRequest",
+                "id",
+            ));
+        }
+        if self.billing_account_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.DeletePeriodicReportRequest",
+                "billing_account_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for ResumePeriodicReportRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ResumePeriodicReportRequest",
+                "id",
+            ));
+        }
+        if self.billing_account_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ResumePeriodicReportRequest",
+                "billing_account_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for ForceReexportRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.exporter_task_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ForceReexportRequest",
+                "exporter_task_id",
+            ));
+        }
+        if self.billing_account_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ForceReexportRequest",
+                "billing_account_id",
+            ));
+        }
+        if self.start_date.is_none() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ForceReexportRequest",
+                "start_date",
+            ));
+        }
+        if self.end_date.is_none() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ForceReexportRequest",
+                "end_date",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for ForceReexportMetadata {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.exporter_task_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ForceReexportMetadata",
+                "exporter_task_id",
+            ));
+        }
+        if self.billing_account_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ForceReexportMetadata",
+                "billing_account_id",
+            ));
+        }
+        if self.start_date.is_none() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ForceReexportMetadata",
+                "start_date",
+            ));
+        }
+        if self.end_date.is_none() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ForceReexportMetadata",
+                "end_date",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for ExportSingleReportRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.billing_account_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ExportSingleReportRequest",
+                "billing_account_id",
+            ));
+        }
+        if self.start_date.is_none() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ExportSingleReportRequest",
+                "start_date",
+            ));
+        }
+        if self.end_date.is_none() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.ExportSingleReportRequest",
+                "end_date",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for PdfReportRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.billing_account_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.PdfReportRequest",
+                "billing_account_id",
+            ));
+        }
+        if self.start_date.is_none() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.PdfReportRequest",
+                "start_date",
+            ));
+        }
+        if self.end_date.is_none() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.PdfReportRequest",
+                "end_date",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for PdfReportMetadata {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.billing_account_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.billing.usage_records.v1.PdfReportMetadata",
+                "billing_account_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
 /// Service for detailed consumption and usage reporting.
 /// The ConsumptionCoreService provides a comprehensive set of methods for retrieving detailed
 /// usage and billing information for different entities within a billing account hierarchy.
@@ -1844,3 +2792,9 @@ pub use consumption_core_client::ConsumptionCoreClient;
 /// This API is limited to 1 request per minute per IP address.
 pub mod metadata_client;
 pub use metadata_client::MetadataClient;
+/// Schedules recurring usage reports in Object Storage.
+pub mod periodic_report_client;
+pub use periodic_report_client::PeriodicReportClient;
+/// Creates downloadable, one-time usage reports.
+pub mod single_report_client;
+pub use single_report_client::SingleReportClient;

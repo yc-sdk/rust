@@ -843,6 +843,9 @@ pub struct OAuthClient {
     /// Whether PKCE (Proof Key for Code Exchange) is required for the oauth client during the authorization code flow.
     #[prost(bool, tag = "8")]
     pub pkce_required: bool,
+    /// URI where third-party initiated login requests are sent to the oauth client.
+    #[prost(string, tag = "11")]
+    pub initiate_login_uri: ::prost::alloc::string::String,
 }
 /// Nested message and enum types in `OAuthClient`.
 pub mod o_auth_client {
@@ -1304,6 +1307,9 @@ pub struct CreateOAuthClientRequest {
     /// Whether PKCE (Proof Key for Code Exchange) is required for the oauth client during the authorization code flow.
     #[prost(bool, tag = "6")]
     pub pkce_required: bool,
+    /// URI where third-party initiated login requests are sent to the oauth client.
+    #[prost(string, tag = "9")]
+    pub initiate_login_uri: ::prost::alloc::string::String,
 }
 impl ::prost::Name for CreateOAuthClientRequest {
     const NAME: &'static str = "CreateOAuthClientRequest";
@@ -1343,6 +1349,9 @@ pub struct UpdateOAuthClientRequest {
     /// Whether PKCE (Proof Key for Code Exchange) is required for the oauth client during the authorization code flow.
     #[prost(bool, tag = "6")]
     pub pkce_required: bool,
+    /// URI where third-party initiated login requests are sent to the oauth client.
+    #[prost(string, tag = "9")]
+    pub initiate_login_uri: ::prost::alloc::string::String,
 }
 impl ::prost::Name for UpdateOAuthClientRequest {
     const NAME: &'static str = "UpdateOAuthClientRequest";

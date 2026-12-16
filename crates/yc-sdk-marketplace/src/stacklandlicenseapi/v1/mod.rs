@@ -44,7 +44,7 @@ pub struct LicenseServer {
     /// License server CA certificate
     #[prost(string, tag = "2")]
     pub ls_ca_certificate: ::prost::alloc::string::String,
-    /// Private key for the license server. Populated only in Create and Register
+    /// Private key for the license server. Populated only in Create, ImportServer and Register
     /// operation responses; GetLicenseServer and ListLicenseServers omit it.
     #[prost(string, tag = "3")]
     pub ls_private_key: ::prost::alloc::string::String,

@@ -145,6 +145,8 @@ pub mod instance {
         Deprecated = 5,
         /// Subscription deleted.
         Deleted = 6,
+        /// The initial purchase was cancelled before its first billing event.
+        PurchaseCancelled = 7,
     }
     impl State {
         /// String value of the enum field names used in the ProtoBuf definition.
@@ -160,6 +162,7 @@ pub mod instance {
                 Self::Expired => "EXPIRED",
                 Self::Deprecated => "DEPRECATED",
                 Self::Deleted => "DELETED",
+                Self::PurchaseCancelled => "PURCHASE_CANCELLED",
             }
         }
         /// Creates an enum from field names used in the ProtoBuf definition.
@@ -172,6 +175,7 @@ pub mod instance {
                 "EXPIRED" => Some(Self::Expired),
                 "DEPRECATED" => Some(Self::Deprecated),
                 "DELETED" => Some(Self::Deleted),
+                "PURCHASE_CANCELLED" => Some(Self::PurchaseCancelled),
                 _ => None,
             }
         }

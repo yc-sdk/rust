@@ -15,8 +15,10 @@ the modules you need.
 | Module | Feature | Clients |
 | --- | --- | --- |
 | `yc_sdk_organizationmanager::v1` | `v1` | `GroupMappingClient`, `GroupClient`, `MfaEnforcementClient`, `OrganizationClient`, `OsLoginClient`, `SshCertificateClient`, `UserClient`, `UserSshKeyClient` |
-| `yc_sdk_organizationmanager::v1::idp` | `v1-idp` | `SynchronizationClient`, `SynchronizationSessionClient`, `UserClient`, `UserpoolClient` |
+| `yc_sdk_organizationmanager::v1::idp` | `v1-idp` | `PasswordAuthClient`, `SynchronizationClient`, `SynchronizationSessionClient`, `UserClient`, `UserpoolClient` |
+| `yc_sdk_organizationmanager::v1::idp::application::linked` | `v1-idp-application-linked` | `ApplicationClient` |
 | `yc_sdk_organizationmanager::v1::idp::application::oauth` | `v1-idp-application-oauth` | `ApplicationClient` |
+| `yc_sdk_organizationmanager::v1::idp::application::radius` | `v1-idp-application-radius` | `ApplicationClient` |
 | `yc_sdk_organizationmanager::v1::idp::application::saml` | `v1-idp-application-saml` | `ApplicationClient`, `SignatureCertificateClient` |
 | `yc_sdk_organizationmanager::v1::policy` | `v1-policy` | `AuthenticationPolicyRuleClient` |
 | `yc_sdk_organizationmanager::v1::saml` | `v1-saml` | `CertificateClient`, `FederationClient` |

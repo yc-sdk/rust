@@ -322,6 +322,14 @@ impl Create {
             value.into_iter().map(::core::convert::Into::into).collect();
         self
     }
+    /// URI where third-party initiated login requests are sent to the oauth client.
+    pub fn initiate_login_uri(
+        mut self,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.request.initiate_login_uri = value.into();
+        self
+    }
     /// Sets the timeout of the call.
     pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
         self.options.timeout = ::core::option::Option::Some(timeout);
@@ -429,6 +437,14 @@ impl Update {
     ) -> Self {
         self.request.post_logout_redirect_uris =
             value.into_iter().map(::core::convert::Into::into).collect();
+        self
+    }
+    /// URI where third-party initiated login requests are sent to the oauth client.
+    pub fn initiate_login_uri(
+        mut self,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.request.initiate_login_uri = value.into();
         self
     }
     /// Sets the timeout of the call.

@@ -94,6 +94,7 @@ pub struct Get {
 }
 
 impl Get {
+    /// ID of the federation.
     pub fn federation_id(
         mut self,
         value: impl ::core::convert::Into<::std::string::String>,
@@ -332,6 +333,7 @@ pub struct ListItems {
 }
 
 impl ListItems {
+    /// ID of the federation.
     pub fn federation_id(
         mut self,
         value: impl ::core::convert::Into<::std::string::String>,
@@ -339,14 +341,17 @@ impl ListItems {
         self.request.federation_id = value.into();
         self
     }
+    /// Maximum number of items to return.
     pub fn page_size(mut self, value: i64) -> Self {
         self.request.page_size = value;
         self
     }
+    /// Page token from the previous list response.
     pub fn page_token(mut self, value: impl ::core::convert::Into<::std::string::String>) -> Self {
         self.request.page_token = value.into();
         self
     }
+    /// Filter by `external_group_id` or `internal_group_id`.
     pub fn filter(mut self, value: impl ::core::convert::Into<::std::string::String>) -> Self {
         self.request.filter = value.into();
         self

@@ -35,6 +35,16 @@ pub struct Application {
     /// Modification timestamp.
     #[prost(message, optional, tag = "10")]
     pub updated_at: ::core::option::Option<::prost_types::Timestamp>,
+    /// Whether the application is visible to assigned users in the My Applications portal.
+    /// Default value: false.
+    #[prost(bool, tag = "11")]
+    pub visible_in_my_apps: bool,
+    /// Optional URL used by SP to redirect the user to after successful authentication.
+    #[prost(string, tag = "12")]
+    pub target_link_uri: ::prost::alloc::string::String,
+    /// Convenient name of the application.
+    #[prost(string, tag = "13")]
+    pub display_name: ::prost::alloc::string::String,
 }
 impl ::prost::Name for Application {
     const NAME: &'static str = "Application";
@@ -297,6 +307,16 @@ pub struct CreateApplicationRequest {
     #[prost(map = "string, string", tag = "6")]
     pub labels:
         ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+    /// Whether the application is visible to assigned users in the My Applications portal.
+    /// Default value: false.
+    #[prost(bool, tag = "7")]
+    pub visible_in_my_apps: bool,
+    /// Optional URL used by SP to redirect the user to after successful authentication.
+    #[prost(string, tag = "8")]
+    pub target_link_uri: ::prost::alloc::string::String,
+    /// Convenient name of the application.
+    #[prost(string, tag = "9")]
+    pub display_name: ::prost::alloc::string::String,
 }
 impl ::prost::Name for CreateApplicationRequest {
     const NAME: &'static str = "CreateApplicationRequest";
@@ -353,6 +373,16 @@ pub struct UpdateApplicationRequest {
     #[prost(map = "string, string", tag = "7")]
     pub labels:
         ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+    /// Whether the application is visible to assigned users in the My Applications portal.
+    /// Default value: false.
+    #[prost(bool, tag = "8")]
+    pub visible_in_my_apps: bool,
+    /// Optional URL used by SP to redirect the user to after successful authentication.
+    #[prost(string, tag = "9")]
+    pub target_link_uri: ::prost::alloc::string::String,
+    /// Convenient name of the application.
+    #[prost(string, tag = "10")]
+    pub display_name: ::prost::alloc::string::String,
 }
 impl ::prost::Name for UpdateApplicationRequest {
     const NAME: &'static str = "UpdateApplicationRequest";

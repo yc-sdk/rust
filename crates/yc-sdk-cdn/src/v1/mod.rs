@@ -1192,6 +1192,9 @@ pub struct ResourceOptions {
     /// Configuration for serving a static HTTP response instead of fetching from origin.
     #[prost(message, optional, tag = "27")]
     pub static_response: ::core::option::Option<resource_options::StaticResponseOption>,
+    /// Image processing settings for the resource. Enabling image processing requires origin shielding.
+    #[prost(message, optional, tag = "28")]
+    pub image_resizer: ::core::option::Option<resource_options::ImageResizerOption>,
 }
 /// Nested message and enum types in `ResourceOptions`.
 pub mod resource_options {
@@ -1821,6 +1824,25 @@ pub mod resource_options {
             "/yandex.cloud.cdn.v1.ResourceOptions.StaticResponseOption".into()
         }
     }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct ImageResizerOption {
+        /// Enables image processing. Setting this to false keeps the signing keys.
+        #[prost(message, optional, tag = "1")]
+        pub enabled: ::core::option::Option<bool>,
+        /// Replaces the signing keys. Omit to keep them or supply an empty list to clear them.
+        #[prost(message, optional, tag = "2")]
+        pub secrets: ::core::option::Option<super::ImageResizerSecrets>,
+    }
+    impl ::prost::Name for ImageResizerOption {
+        const NAME: &'static str = "ImageResizerOption";
+        const PACKAGE: &'static str = "yandex.cloud.cdn.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.cdn.v1.ResourceOptions.ImageResizerOption".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.cdn.v1.ResourceOptions.ImageResizerOption".into()
+        }
+    }
 }
 impl ::prost::Name for ResourceOptions {
     const NAME: &'static str = "ResourceOptions";
@@ -1830,6 +1852,22 @@ impl ::prost::Name for ResourceOptions {
     }
     fn type_url() -> ::prost::alloc::string::String {
         "/yandex.cloud.cdn.v1.ResourceOptions".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ImageResizerSecrets {
+    /// Up to four signing keys of at most 256 bytes each.
+    #[prost(string, repeated, tag = "1")]
+    pub values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+impl ::prost::Name for ImageResizerSecrets {
+    const NAME: &'static str = "ImageResizerSecrets";
+    const PACKAGE: &'static str = "yandex.cloud.cdn.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.cdn.v1.ImageResizerSecrets".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.cdn.v1.ImageResizerSecrets".into()
     }
 }
 /// A set of the personal SSL certificate parameters.

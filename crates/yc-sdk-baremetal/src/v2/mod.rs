@@ -4422,6 +4422,11 @@ pub struct UserConfiguration {
     /// Type of server determined by the selected configuration. Ignored on input.
     #[prost(enumeration = "ServerType", tag = "14")]
     pub server_type: i32,
+    /// ID of the product selected for the server order.
+    /// Use the key of a configuration label of type `server_product`.
+    /// Leave empty to order a general-purpose server.
+    #[prost(string, tag = "17")]
+    pub server_product_id: ::prost::alloc::string::String,
 }
 impl ::prost::Name for UserConfiguration {
     const NAME: &'static str = "UserConfiguration";

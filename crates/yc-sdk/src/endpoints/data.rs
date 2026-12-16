@@ -52,21 +52,6 @@ pub(crate) static MAP: &[(&str, &str)] = &[
     ("yandex.cloud.dns.v1", "dns"),
     ("yandex.cloud.gitlab.v1", "gitlab"),
     ("yandex.cloud.iam.v1", "iam"),
-    (
-        "yandex.cloud.iot.broker.v1.BrokerDataService",
-        "broker-data",
-    ),
-    ("yandex.cloud.iot.broker.v1.BrokerService", "iot-broker"),
-    (
-        "yandex.cloud.iot.devices.v1.DeviceDataService",
-        "broker-data",
-    ),
-    ("yandex.cloud.iot.devices.v1.DeviceService", "iot-devices"),
-    (
-        "yandex.cloud.iot.devices.v1.RegistryDataService",
-        "broker-data",
-    ),
-    ("yandex.cloud.iot.devices.v1.RegistryService", "iot-devices"),
     ("yandex.cloud.k8s.marketplace.v1", "managed-kubernetes"),
     ("yandex.cloud.k8s.v1", "managed-kubernetes"),
     ("yandex.cloud.kms.v1.SymmetricCryptoService", "kms-crypto"),
@@ -190,7 +175,6 @@ pub(crate) static SNAPSHOT: &[(&str, &str)] = &[
     ("backup", "backup.api.cloud.yandex.net:443"),
     ("baremetal", "baremetal.api.cloud.yandex.net:443"),
     ("billing", "billing.api.cloud.yandex.net:443"),
-    ("broker-data", "iot-data.api.cloud.yandex.net:443"),
     ("cdn", "cdn.api.cloud.yandex.net:443"),
     (
         "certificate-manager",
@@ -226,8 +210,6 @@ pub(crate) static SNAPSHOT: &[(&str, &str)] = &[
     ("fomo-tuning", "fomo-tuning.api.cloud.yandex.net:443"),
     ("gitlab", "gitlab.api.cloud.yandex.net:443"),
     ("iam", "iam.api.cloud.yandex.net:443"),
-    ("iot-broker", "iot-broker.api.cloud.yandex.net:443"),
-    ("iot-devices", "iot-devices.api.cloud.yandex.net:443"),
     ("kms", "kms.api.cloud.yandex.net:443"),
     ("kms-crypto", "kms.yandex:443"),
     ("load-balancer", "load-balancer.api.cloud.yandex.net:443"),

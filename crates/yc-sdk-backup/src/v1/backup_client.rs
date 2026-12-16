@@ -44,6 +44,15 @@ impl BackupClient {
             options: ::core::default::Default::default(),
         }
     }
+    /// Creates export tasks for all disks in the backup.
+    /// The returned operation completes when the disk export operations have been created.
+    pub fn create_export(&self) -> CreateExport {
+        CreateExport {
+            client: self.inner.clone(),
+            request: ::core::default::Default::default(),
+            options: ::core::default::Default::default(),
+        }
+    }
     /// Start recovery process of specified backup to specific Compute Cloud instance.
     /// For details, see [Restoring a VM from a backup](/docs/backup/operations/backup-vm/recover).
     pub fn start_recovery(&self) -> StartRecovery {
@@ -345,6 +354,70 @@ impl Get {
                 "/yandex.cloud.backup.v1.BackupService/Get",
                 self.request,
                 self.options,
+            )
+            .await
+    }
+}
+/// Builder for [`BackupClient::create_export`].
+#[must_use]
+pub struct CreateExport {
+    client: ::yc_sdk::__private::Client,
+    request: super::CreateExportRequest,
+    options: ::yc_sdk::__private::CallOptions,
+}
+
+impl CreateExport {
+    /// Folder ID of the backup.
+    pub fn folder_id(mut self, value: impl ::core::convert::Into<::std::string::String>) -> Self {
+        self.request.folder_id = value.into();
+        self
+    }
+    /// ID of the backup to export.
+    pub fn backup_id(mut self, value: impl ::core::convert::Into<::std::string::String>) -> Self {
+        self.request.backup_id = value.into();
+        self
+    }
+    /// Destination settings for the exported disk images.
+    pub fn settings(mut self, value: super::ExportSettings) -> Self {
+        self.request.settings = ::core::option::Option::Some(value);
+        self
+    }
+    /// Sets the timeout of the call.
+    pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
+        self.options.timeout = ::core::option::Option::Some(timeout);
+        self
+    }
+    /// Adds a header to the call.
+    pub fn header(
+        mut self,
+        name: impl ::core::convert::Into<::std::string::String>,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.options.headers.push((name.into(), value.into()));
+        self
+    }
+    /// Sets the idempotency key of the call.
+    pub fn idempotency_key(
+        mut self,
+        key: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.options.idempotency_key = ::core::option::Option::Some(key.into());
+        self
+    }
+    /// Sends the request; the result is a long-running operation.
+    pub async fn send(
+        self,
+    ) -> ::yc_sdk::Result<
+        ::yc_sdk::Operation<super::CreateExportMetadata, super::CreateExportResponse>,
+    > {
+        <super::CreateExportRequest as ::yc_sdk::__private::Validate>::validate(&self.request)?;
+        self.client
+            .operation(
+                "/yandex.cloud.backup.v1.BackupService/CreateExport",
+                self.request,
+                self.options,
+                ::yc_sdk::__private::unpack::<super::CreateExportMetadata>,
+                ::yc_sdk::__private::unpack::<super::CreateExportResponse>,
             )
             .await
     }

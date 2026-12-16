@@ -106,7 +106,7 @@ pub mod trigger {
     /// Description of a rule for trigger activation.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct Rule {
-        #[prost(oneof = "rule::Rule", tags = "2, 3, 4, 14, 5, 6, 9, 10, 11, 12, 13")]
+        #[prost(oneof = "rule::Rule", tags = "2, 3, 5, 6, 9, 10, 11, 12, 13")]
         pub rule: ::core::option::Option<rule::Rule>,
     }
     /// Nested message and enum types in `Rule`.
@@ -119,12 +119,6 @@ pub mod trigger {
             /// Rule for a message queue trigger.
             #[prost(message, tag = "3")]
             MessageQueue(super::MessageQueue),
-            /// Rule for a IoT Core trigger.
-            #[prost(message, tag = "4")]
-            IotMessage(super::IoTMessage),
-            /// Rule for a IoT Core Broker trigger.
-            #[prost(message, tag = "14")]
-            IotBrokerMessage(super::IoTBrokerMessage),
             /// Rule for an Object Storage trigger.
             #[prost(message, tag = "5")]
             ObjectStorage(super::ObjectStorage),
@@ -435,93 +429,6 @@ pub mod trigger {
         }
         fn type_url() -> ::prost::alloc::string::String {
             "/yandex.cloud.serverless.triggers.v1.Trigger.MessageQueue".into()
-        }
-    }
-    /// Rule for activating a IoT Core trigger.
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct IoTMessage {
-        /// ID of the IoT Core registry.
-        #[prost(string, tag = "1")]
-        pub registry_id: ::prost::alloc::string::String,
-        /// ID of the IoT Core device in the registry.
-        #[prost(string, tag = "2")]
-        pub device_id: ::prost::alloc::string::String,
-        /// MQTT topic whose messages activate the trigger.
-        #[prost(string, tag = "3")]
-        pub mqtt_topic: ::prost::alloc::string::String,
-        /// Batch settings for processing events.
-        #[prost(message, optional, tag = "4")]
-        pub batch_settings: ::core::option::Option<super::BatchSettings>,
-        /// Action to be executed when the there's a new message in the MQTT topic.
-        #[prost(oneof = "io_t_message::Action", tags = "101, 102, 103")]
-        pub action: ::core::option::Option<io_t_message::Action>,
-    }
-    /// Nested message and enum types in `IoTMessage`.
-    pub mod io_t_message {
-        /// Action to be executed when the there's a new message in the MQTT topic.
-        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-        pub enum Action {
-            /// Instructions for invoking a function with retries as needed.
-            #[prost(message, tag = "101")]
-            InvokeFunction(super::super::InvokeFunctionWithRetry),
-            /// Instructions for invoking a container with retries as needed.
-            #[prost(message, tag = "102")]
-            InvokeContainer(super::super::InvokeContainerWithRetry),
-            /// Instructions for broadcasting to API gateway websocket once.
-            #[prost(message, tag = "103")]
-            GatewayWebsocketBroadcast(super::super::GatewayWebsocketBroadcast),
-        }
-    }
-    impl ::prost::Name for IoTMessage {
-        const NAME: &'static str = "IoTMessage";
-        const PACKAGE: &'static str = "yandex.cloud.serverless.triggers.v1";
-        fn full_name() -> ::prost::alloc::string::String {
-            "yandex.cloud.serverless.triggers.v1.Trigger.IoTMessage".into()
-        }
-        fn type_url() -> ::prost::alloc::string::String {
-            "/yandex.cloud.serverless.triggers.v1.Trigger.IoTMessage".into()
-        }
-    }
-    /// Rule for activating a IoT Core Broker trigger.
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct IoTBrokerMessage {
-        /// ID of the IoT Core broker.
-        #[prost(string, tag = "1")]
-        pub broker_id: ::prost::alloc::string::String,
-        /// MQTT topic whose messages activate the trigger.
-        #[prost(string, tag = "2")]
-        pub mqtt_topic: ::prost::alloc::string::String,
-        /// Batch settings for processing events.
-        #[prost(message, optional, tag = "3")]
-        pub batch_settings: ::core::option::Option<super::BatchSettings>,
-        /// Action to be executed when the there's a new message in the MQTT topic.
-        #[prost(oneof = "io_t_broker_message::Action", tags = "101, 102, 103")]
-        pub action: ::core::option::Option<io_t_broker_message::Action>,
-    }
-    /// Nested message and enum types in `IoTBrokerMessage`.
-    pub mod io_t_broker_message {
-        /// Action to be executed when the there's a new message in the MQTT topic.
-        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-        pub enum Action {
-            /// Instructions for invoking a function with retries as needed.
-            #[prost(message, tag = "101")]
-            InvokeFunction(super::super::InvokeFunctionWithRetry),
-            /// Instructions for invoking a container with retries as needed.
-            #[prost(message, tag = "102")]
-            InvokeContainer(super::super::InvokeContainerWithRetry),
-            /// Instructions for broadcasting to API gateway websocket once.
-            #[prost(message, tag = "103")]
-            GatewayWebsocketBroadcast(super::super::GatewayWebsocketBroadcast),
-        }
-    }
-    impl ::prost::Name for IoTBrokerMessage {
-        const NAME: &'static str = "IoTBrokerMessage";
-        const PACKAGE: &'static str = "yandex.cloud.serverless.triggers.v1";
-        fn full_name() -> ::prost::alloc::string::String {
-            "yandex.cloud.serverless.triggers.v1.Trigger.IoTBrokerMessage".into()
-        }
-        fn type_url() -> ::prost::alloc::string::String {
-            "/yandex.cloud.serverless.triggers.v1.Trigger.IoTBrokerMessage".into()
         }
     }
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -1094,10 +1001,6 @@ pub enum TriggerType {
     /// The trigger is activated by messages from a message queue.
     /// Only Message Queue is currently supported.
     MessageQueue = 3,
-    /// The trigger is activated by messages from IoT Core.
-    IotMessage = 4,
-    /// The trigger is activated by messages from IoT Core broker.
-    IotBrokerMessage = 12,
     /// The trigger is activated by Object Storage events.
     ObjectStorage = 5,
     /// The trigger is activated by Container Registry events.
@@ -1123,8 +1026,6 @@ impl TriggerType {
             Self::Unspecified => "TRIGGER_TYPE_UNSPECIFIED",
             Self::Timer => "TIMER",
             Self::MessageQueue => "MESSAGE_QUEUE",
-            Self::IotMessage => "IOT_MESSAGE",
-            Self::IotBrokerMessage => "IOT_BROKER_MESSAGE",
             Self::ObjectStorage => "OBJECT_STORAGE",
             Self::ContainerRegistry => "CONTAINER_REGISTRY",
             Self::CloudLogs => "CLOUD_LOGS",
@@ -1140,8 +1041,6 @@ impl TriggerType {
             "TRIGGER_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
             "TIMER" => Some(Self::Timer),
             "MESSAGE_QUEUE" => Some(Self::MessageQueue),
-            "IOT_MESSAGE" => Some(Self::IotMessage),
-            "IOT_BROKER_MESSAGE" => Some(Self::IotBrokerMessage),
             "OBJECT_STORAGE" => Some(Self::ObjectStorage),
             "CONTAINER_REGISTRY" => Some(Self::ContainerRegistry),
             "CLOUD_LOGS" => Some(Self::CloudLogs),
@@ -1543,12 +1442,6 @@ impl ::yc_sdk::__private::Validate for trigger::Rule {
             ::core::option::Option::Some(trigger::rule::Rule::MessageQueue(v)) => {
                 <trigger::MessageQueue as ::yc_sdk::__private::Validate>::validate(v)?
             }
-            ::core::option::Option::Some(trigger::rule::Rule::IotMessage(v)) => {
-                <trigger::IoTMessage as ::yc_sdk::__private::Validate>::validate(v)?
-            }
-            ::core::option::Option::Some(trigger::rule::Rule::IotBrokerMessage(v)) => {
-                <trigger::IoTBrokerMessage as ::yc_sdk::__private::Validate>::validate(v)?
-            }
             ::core::option::Option::Some(trigger::rule::Rule::ObjectStorage(v)) => {
                 <trigger::ObjectStorage as ::yc_sdk::__private::Validate>::validate(v)?
             }
@@ -1732,58 +1625,6 @@ impl ::yc_sdk::__private::Validate for trigger::MessageQueue {
             ::core::option::Option::Some(trigger::message_queue::Action::StartWorkflow(v)) => {
                 <StartWorkflowOnce as ::yc_sdk::__private::Validate>::validate(v)?
             }
-            _ => {}
-        }
-        ::core::result::Result::Ok(())
-    }
-}
-impl ::yc_sdk::__private::Validate for trigger::IoTMessage {
-    fn validate(&self) -> ::yc_sdk::Result<()> {
-        if self.registry_id.is_empty() {
-            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
-                "yandex.cloud.serverless.triggers.v1.Trigger.IoTMessage",
-                "registry_id",
-            ));
-        }
-        if let ::core::option::Option::Some(v) = &self.batch_settings {
-            <BatchSettings as ::yc_sdk::__private::Validate>::validate(v)?;
-        }
-        match &self.action {
-            ::core::option::Option::Some(trigger::io_t_message::Action::InvokeFunction(v)) => {
-                <InvokeFunctionWithRetry as ::yc_sdk::__private::Validate>::validate(v)?
-            }
-            ::core::option::Option::Some(trigger::io_t_message::Action::InvokeContainer(v)) => {
-                <InvokeContainerWithRetry as ::yc_sdk::__private::Validate>::validate(v)?
-            }
-            ::core::option::Option::Some(
-                trigger::io_t_message::Action::GatewayWebsocketBroadcast(v),
-            ) => <GatewayWebsocketBroadcast as ::yc_sdk::__private::Validate>::validate(v)?,
-            _ => {}
-        }
-        ::core::result::Result::Ok(())
-    }
-}
-impl ::yc_sdk::__private::Validate for trigger::IoTBrokerMessage {
-    fn validate(&self) -> ::yc_sdk::Result<()> {
-        if self.broker_id.is_empty() {
-            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
-                "yandex.cloud.serverless.triggers.v1.Trigger.IoTBrokerMessage",
-                "broker_id",
-            ));
-        }
-        if let ::core::option::Option::Some(v) = &self.batch_settings {
-            <BatchSettings as ::yc_sdk::__private::Validate>::validate(v)?;
-        }
-        match &self.action {
-            ::core::option::Option::Some(trigger::io_t_broker_message::Action::InvokeFunction(
-                v,
-            )) => <InvokeFunctionWithRetry as ::yc_sdk::__private::Validate>::validate(v)?,
-            ::core::option::Option::Some(
-                trigger::io_t_broker_message::Action::InvokeContainer(v),
-            ) => <InvokeContainerWithRetry as ::yc_sdk::__private::Validate>::validate(v)?,
-            ::core::option::Option::Some(
-                trigger::io_t_broker_message::Action::GatewayWebsocketBroadcast(v),
-            ) => <GatewayWebsocketBroadcast as ::yc_sdk::__private::Validate>::validate(v)?,
             _ => {}
         }
         ::core::result::Result::Ok(())

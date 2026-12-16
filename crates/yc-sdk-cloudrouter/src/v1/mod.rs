@@ -721,6 +721,192 @@ impl ::prost::Name for UpdatePrefixMaskRequest {
         "/yandex.cloud.cloudrouter.v1.UpdatePrefixMaskRequest".into()
     }
 }
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RoutingInstanceZonalShiftRequest {
+    /// ID of the availability zone where the zonal shift is changed.
+    #[prost(string, tag = "1")]
+    pub zone_id: ::prost::alloc::string::String,
+    #[prost(
+        oneof = "routing_instance_zonal_shift_request::ResourceIds",
+        tags = "2, 3, 4"
+    )]
+    pub resource_ids: ::core::option::Option<routing_instance_zonal_shift_request::ResourceIds>,
+}
+/// Nested message and enum types in `RoutingInstanceZonalShiftRequest`.
+pub mod routing_instance_zonal_shift_request {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum ResourceIds {
+        /// IDs of clouds whose routing instances are selected.
+        #[prost(message, tag = "2")]
+        CloudIds(super::Ids),
+        /// IDs of folders whose routing instances are selected.
+        #[prost(message, tag = "3")]
+        FolderIds(super::Ids),
+        /// IDs of the routing instances to select.
+        #[prost(message, tag = "4")]
+        RoutingInstanceIds(super::Ids),
+    }
+}
+impl ::prost::Name for RoutingInstanceZonalShiftRequest {
+    const NAME: &'static str = "RoutingInstanceZonalShiftRequest";
+    const PACKAGE: &'static str = "yandex.cloud.cloudrouter.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.cloudrouter.v1.RoutingInstanceZonalShiftRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.cloudrouter.v1.RoutingInstanceZonalShiftRequest".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RoutingInstanceZonalShiftMetadata {
+    /// ID of the availability zone where the zonal shift was changed.
+    #[prost(string, tag = "1")]
+    pub zone_id: ::prost::alloc::string::String,
+    /// IDs of the routing instances updated by the operation.
+    #[prost(message, optional, tag = "2")]
+    pub routing_instance_ids: ::core::option::Option<Ids>,
+}
+impl ::prost::Name for RoutingInstanceZonalShiftMetadata {
+    const NAME: &'static str = "RoutingInstanceZonalShiftMetadata";
+    const PACKAGE: &'static str = "yandex.cloud.cloudrouter.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.cloudrouter.v1.RoutingInstanceZonalShiftMetadata".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.cloudrouter.v1.RoutingInstanceZonalShiftMetadata".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Ids {
+    /// List of resource IDs.
+    #[prost(string, repeated, tag = "1")]
+    pub ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+impl ::prost::Name for Ids {
+    const NAME: &'static str = "Ids";
+    const PACKAGE: &'static str = "yandex.cloud.cloudrouter.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.cloudrouter.v1.Ids".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.cloudrouter.v1.Ids".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListDisabledRoutingInstancesRequest {
+    /// Maximum number of routing instances to scan per page.
+    #[prost(int64, tag = "1")]
+    pub page_size: i64,
+    /// Page token returned by the previous list request.
+    #[prost(string, tag = "2")]
+    pub page_token: ::prost::alloc::string::String,
+    #[prost(
+        oneof = "list_disabled_routing_instances_request::ResourceIds",
+        tags = "3, 4"
+    )]
+    pub resource_ids: ::core::option::Option<list_disabled_routing_instances_request::ResourceIds>,
+}
+/// Nested message and enum types in `ListDisabledRoutingInstancesRequest`.
+pub mod list_disabled_routing_instances_request {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum ResourceIds {
+        /// IDs of clouds to list disabled routing instances for.
+        #[prost(message, tag = "3")]
+        CloudIds(super::Ids),
+        /// IDs of folders to list disabled routing instances for.
+        #[prost(message, tag = "4")]
+        FolderIds(super::Ids),
+    }
+}
+impl ::prost::Name for ListDisabledRoutingInstancesRequest {
+    const NAME: &'static str = "ListDisabledRoutingInstancesRequest";
+    const PACKAGE: &'static str = "yandex.cloud.cloudrouter.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.cloudrouter.v1.ListDisabledRoutingInstancesRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.cloudrouter.v1.ListDisabledRoutingInstancesRequest".into()
+    }
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListDisabledRoutingInstancesResponse {
+    /// Zonal shift information for disabled routing instances.
+    #[prost(message, repeated, tag = "1")]
+    pub routing_instance_info: ::prost::alloc::vec::Vec<RoutingInstanceZonalShiftInfo>,
+    /// Token for the next page. If empty, there are no more pages.
+    #[prost(string, tag = "2")]
+    pub next_page_token: ::prost::alloc::string::String,
+}
+impl ::prost::Name for ListDisabledRoutingInstancesResponse {
+    const NAME: &'static str = "ListDisabledRoutingInstancesResponse";
+    const PACKAGE: &'static str = "yandex.cloud.cloudrouter.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.cloudrouter.v1.ListDisabledRoutingInstancesResponse".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.cloudrouter.v1.ListDisabledRoutingInstancesResponse".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RoutingInstanceZonalShiftInfo {
+    /// ID of the availability zone where the routing instance is disabled.
+    #[prost(string, tag = "1")]
+    pub zone_id: ::prost::alloc::string::String,
+    /// ID of the cloud that contains the routing instance.
+    #[prost(string, tag = "2")]
+    pub cloud_id: ::prost::alloc::string::String,
+    /// ID of the folder that contains the routing instance.
+    #[prost(string, tag = "3")]
+    pub folder_id: ::prost::alloc::string::String,
+    /// ID of the disabled routing instance.
+    #[prost(string, tag = "4")]
+    pub routing_instance_id: ::prost::alloc::string::String,
+    /// Zonal shift mode for this routing instance and availability zone.
+    #[prost(enumeration = "ZonalShiftMode", tag = "5")]
+    pub shift_mode: i32,
+}
+impl ::prost::Name for RoutingInstanceZonalShiftInfo {
+    const NAME: &'static str = "RoutingInstanceZonalShiftInfo";
+    const PACKAGE: &'static str = "yandex.cloud.cloudrouter.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.cloudrouter.v1.RoutingInstanceZonalShiftInfo".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.cloudrouter.v1.RoutingInstanceZonalShiftInfo".into()
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ZonalShiftMode {
+    /// The zonal shift mode is unspecified.
+    Unspecified = 0,
+    /// A user enabled the zonal shift and can remove it.
+    Soft = 1,
+    /// A cloud support enabled the zonal shift. Can not be removed by a user.
+    Hard = 2,
+}
+impl ZonalShiftMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ZONAL_SHIFT_MODE_UNSPECIFIED",
+            Self::Soft => "ZONAL_SHIFT_MODE_SOFT",
+            Self::Hard => "ZONAL_SHIFT_MODE_HARD",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ZONAL_SHIFT_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "ZONAL_SHIFT_MODE_SOFT" => Some(Self::Soft),
+            "ZONAL_SHIFT_MODE_HARD" => Some(Self::Hard),
+            _ => None,
+        }
+    }
+}
 impl ::yc_sdk::__private::Validate for RoutingInstance {
     fn validate(&self) -> ::yc_sdk::Result<()> {
         for v in &self.vpc_info {
@@ -1093,6 +1279,20 @@ impl ::yc_sdk::__private::Validate for UpdatePrefixMaskRequest {
         ::core::result::Result::Ok(())
     }
 }
+impl ::yc_sdk::__private::Validate for RoutingInstanceZonalShiftRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.zone_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.cloudrouter.v1.RoutingInstanceZonalShiftRequest",
+                "zone_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
 /// A set of methods for managing RoutingInstance resources.
 pub mod routing_instance_client;
 pub use routing_instance_client::RoutingInstanceClient;
+/// Manages zonal shift for routing instances.
+pub mod zonal_shift_client;
+pub use zonal_shift_client::ZonalShiftClient;

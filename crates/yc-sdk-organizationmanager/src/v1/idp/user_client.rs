@@ -123,6 +123,23 @@ impl UserClient {
             options: ::core::default::Default::default(),
         }
     }
+    /// Returns the current sign-in block caused by failed password attempts for the specified user.
+    pub fn get_user_block(&self) -> GetUserBlock {
+        GetUserBlock {
+            client: self.inner.clone(),
+            request: ::core::default::Default::default(),
+            options: ::core::default::Default::default(),
+        }
+    }
+    /// Removes all sign-in blocks caused by failed password attempts for the specified user
+    /// and clears the user's failed attempt count.
+    pub fn remove_user_block(&self) -> RemoveUserBlock {
+        RemoveUserBlock {
+            client: self.inner.clone(),
+            request: ::core::default::Default::default(),
+            options: ::core::default::Default::default(),
+        }
+    }
     /// Streams password changes for a IdentityHub sync agent to process.
     pub fn get_password_changes(&self) -> GetPasswordChanges {
         GetPasswordChanges {
@@ -1088,6 +1105,106 @@ impl ResolveExternalIds {
                 "/yandex.cloud.organizationmanager.v1.idp.UserService/ResolveExternalIds",
                 self.request,
                 self.options,
+            )
+            .await
+    }
+}
+/// Builder for [`UserClient::get_user_block`].
+#[must_use]
+pub struct GetUserBlock {
+    client: ::yc_sdk::__private::Client,
+    request: super::GetUserBlockRequest,
+    options: ::yc_sdk::__private::CallOptions,
+}
+
+impl GetUserBlock {
+    /// ID of the user to check.
+    pub fn user_id(mut self, value: impl ::core::convert::Into<::std::string::String>) -> Self {
+        self.request.user_id = value.into();
+        self
+    }
+    /// Sets the timeout of the call.
+    pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
+        self.options.timeout = ::core::option::Option::Some(timeout);
+        self
+    }
+    /// Adds a header to the call.
+    pub fn header(
+        mut self,
+        name: impl ::core::convert::Into<::std::string::String>,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.options.headers.push((name.into(), value.into()));
+        self
+    }
+    /// Sets the idempotency key of the call.
+    pub fn idempotency_key(
+        mut self,
+        key: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.options.idempotency_key = ::core::option::Option::Some(key.into());
+        self
+    }
+    /// Sends the request.
+    pub async fn send(self) -> ::yc_sdk::Result<super::GetUserBlockResponse> {
+        <super::GetUserBlockRequest as ::yc_sdk::__private::Validate>::validate(&self.request)?;
+        self.client
+            .unary(
+                "/yandex.cloud.organizationmanager.v1.idp.UserService/GetUserBlock",
+                self.request,
+                self.options,
+            )
+            .await
+    }
+}
+/// Builder for [`UserClient::remove_user_block`].
+#[must_use]
+pub struct RemoveUserBlock {
+    client: ::yc_sdk::__private::Client,
+    request: super::RemoveUserBlockRequest,
+    options: ::yc_sdk::__private::CallOptions,
+}
+
+impl RemoveUserBlock {
+    /// ID of the user to unblock.
+    pub fn user_id(mut self, value: impl ::core::convert::Into<::std::string::String>) -> Self {
+        self.request.user_id = value.into();
+        self
+    }
+    /// Sets the timeout of the call.
+    pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
+        self.options.timeout = ::core::option::Option::Some(timeout);
+        self
+    }
+    /// Adds a header to the call.
+    pub fn header(
+        mut self,
+        name: impl ::core::convert::Into<::std::string::String>,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.options.headers.push((name.into(), value.into()));
+        self
+    }
+    /// Sets the idempotency key of the call.
+    pub fn idempotency_key(
+        mut self,
+        key: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.options.idempotency_key = ::core::option::Option::Some(key.into());
+        self
+    }
+    /// Sends the request; the result is a long-running operation.
+    pub async fn send(
+        self,
+    ) -> ::yc_sdk::Result<::yc_sdk::Operation<super::RemoveUserBlockMetadata, ()>> {
+        <super::RemoveUserBlockRequest as ::yc_sdk::__private::Validate>::validate(&self.request)?;
+        self.client
+            .operation(
+                "/yandex.cloud.organizationmanager.v1.idp.UserService/RemoveUserBlock",
+                self.request,
+                self.options,
+                ::yc_sdk::__private::unpack::<super::RemoveUserBlockMetadata>,
+                ::yc_sdk::__private::unpack_unit,
             )
             .await
     }
