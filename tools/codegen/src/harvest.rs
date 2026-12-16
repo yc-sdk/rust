@@ -14,7 +14,9 @@ use tonic::client::Grpc;
 use tonic::codegen::Bytes;
 use tonic::codegen::http::uri::PathAndQuery;
 
-use crate::endpoints::{Harvested, method_names, parse_go_map, parse_overrides, services, to_json};
+use crate::endpoints::{
+    Harvested, method_names, parse_go_map, parse_harvested, parse_overrides, services, to_json,
+};
 use crate::probe::{BytesCodec, DELAYS, Prober, TIMEOUT, Transport, gate};
 
 pub const GO_MAP_URL: &str = "https://raw.githubusercontent.com/yandex-cloud/go-sdk/v2/services/endpoints/dynamic_endpoints.go";
@@ -88,6 +90,13 @@ pub fn harvest(root: &Path) -> Result<bool, String> {
         &method_names(&services),
     )
     .map_err(|e| format!("{overrides_file}: {e}"))?;
+    // The gate fails only for services this harvest moved: relative to the file on disk, the
+    // committed one in CI, the last run's on a local rerun.
+    let path = dir.join("harvested.json");
+    let previous = fs::read_to_string(&path)
+        .map_err(|e| e.to_string())
+        .and_then(|t| parse_harvested(&t))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
     // ureq without `aws-lc` has no provider of its own; tonic's TLS uses ring as well.
     #[allow(deprecated)] // rustls offers no non-deprecated ring-only provider
     let _ = rustls::crypto::ring::default_provider().install_default();
@@ -108,9 +117,8 @@ pub fn harvest(root: &Path) -> Result<bool, String> {
     let snapshot = rt.block_on(list(&pool, &prober))?;
     let harvested = Harvested { map, snapshot };
     // Before the probe: a red gate leaves the new data visible in the diff.
-    let path = dir.join("harvested.json");
     fs::write(&path, to_json(&harvested)).map_err(|e| format!("{}: {e}", path.display()))?;
-    let report = rt.block_on(gate(prober, &services, &overrides, &harvested));
+    let report = rt.block_on(gate(prober, &services, &overrides, &harvested, &previous));
     let summary = report.summary();
     println!("{summary}");
     if let Some(file) = std::env::var_os("GITHUB_STEP_SUMMARY") {
