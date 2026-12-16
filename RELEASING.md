@@ -97,7 +97,7 @@ owner.
 | Failed | State | What to do |
 | --- | --- | --- |
 | `prepare` (probe gate, semver-checks, new crate, no tag `v<current>`) | Nothing, maybe `release/next` | Read the summary; fix in a PR, then Run workflow (a re-run reuses the old commit and never sees the fix) or wait a week |
-| `prepare`: probe gate (summary says "harvest failed") | Nothing | The failing services are in the `prepare` step log (the gate names `overrides.json` `prefixes`/`unreachable`); add them to `tools/codegen/endpoints/overrides.json` in a PR, then Run workflow |
+| `prepare`: probe gate (summary says "harvest failed") | Nothing | The gate fails only for a service that stopped resolving or that the harvest moved to an address without it; a service missing at an unchanged or new address (usually protos published before the service) is a `WARN … missing` line. The failing services are in the `prepare` step log (the gate names `overrides.json` `prefixes`/`unreachable`); add them to `tools/codegen/endpoints/overrides.json` in a PR, then Run workflow |
 | `prepare`: "`<crate>` has no `<V>` on crates.io" | An earlier release is half published | Finish it: Re-run failed jobs on that release run, then Run workflow |
 | `prepare`: cargo-semver-checks error about the rustdoc format | Nothing | A new stable Rust changed the rustdoc JSON; merge the pending `taiki-e/install-action` Dependabot PR (newer cargo-semver-checks), then Run workflow |
 | `ci`, `smoke`, `verify` | `main` untouched | Fix in a PR; the next run rebuilds. A one-off hiccup while `main` has not moved: a manual Re-run failed jobs is fine |

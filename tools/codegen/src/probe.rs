@@ -64,15 +64,24 @@ pub enum Verdict {
     Fail(String),
 }
 
-pub fn decide(address: &str, probe: &Probe, unreachable: bool) -> Verdict {
+/// `before`: the address from the `harvested.json` this harvest replaces. A failure fails the gate
+/// only where the harvest moved the service: at an unchanged or new address an `unreachable` entry
+/// would not change the generated code, so it only warns.
+pub fn decide(address: &str, probe: &Probe, unreachable: bool, before: Option<&str>) -> Verdict {
+    let gone = |what: String| match before.filter(|b| *b != address) {
+        Some(b) => Verdict::Fail(format!("{what} (was {b})")),
+        None => Verdict::Warn(format!(
+            "{what}: missing, add a rule or list it in unreachable"
+        )),
+    };
     match probe {
         Probe::Present(_) if !unreachable => Verdict::Ok,
         Probe::Present(code) => Verdict::Warn(format!(
             "{address} → {}: answers, remove it from unreachable",
             code_name(*code)
         )),
-        Probe::Absent if !unreachable => Verdict::Fail(format!("{address} → UNIMPLEMENTED")),
-        Probe::Network(err) if !unreachable => Verdict::Fail(format!("{address}: {err}")),
+        Probe::Absent if !unreachable => gone(format!("{address} → UNIMPLEMENTED")),
+        Probe::Network(err) if !unreachable => gone(format!("{address}: {err}")),
         Probe::Absent | Probe::Network(_) => Verdict::Ok,
         Probe::Inconclusive(code) => {
             Verdict::Warn(format!("{address} → {} (inconclusive)", code_name(*code)))
@@ -306,19 +315,31 @@ impl Prober {
 }
 
 /// Probes every service and collects the verdicts; rows are ordered by service name.
+/// `previous`: the `harvested.json` this harvest replaces (see [`decide`]).
 pub async fn gate(
     prober: Arc<Prober>,
     services: &[ServiceDescriptor],
     o: &Overrides,
     h: &Harvested,
+    previous: &Harvested,
 ) -> Report {
-    let (o, h) = (Arc::new(o.clone()), Arc::new(h.clone()));
+    let (o, h, previous) = (
+        Arc::new(o.clone()),
+        Arc::new(h.clone()),
+        Arc::new(previous.clone()),
+    );
     let mut tasks = JoinSet::new();
     for service in services {
-        let (service, prober, o, h) = (service.clone(), prober.clone(), o.clone(), h.clone());
+        let (service, prober, o, h, previous) = (
+            service.clone(),
+            prober.clone(),
+            o.clone(),
+            h.clone(),
+            previous.clone(),
+        );
         tasks.spawn(async move {
             let name = service.full_name().to_string();
-            let verdict = judge(&prober, &service, &o, &h).await;
+            let verdict = judge(&prober, &service, &o, &h, &previous).await;
             (name, verdict)
         });
     }
@@ -339,32 +360,39 @@ async fn judge(
     service: &ServiceDescriptor,
     o: &Overrides,
     h: &Harvested,
+    previous: &Harvested,
 ) -> Verdict {
     let name = service.full_name();
     let unreachable = is_unreachable(name, o);
     let Some(method) = pick_method(service) else {
         return Verdict::Fail("no methods to probe".into());
     };
-    let verdict = match resolve(name, o, h) {
+    let before = match resolve(name, o, previous) {
+        Resolved::Address { address, .. } => Some(address),
+        Resolved::Failed { .. } => None,
+    };
+    let mut verdict = match resolve(name, o, h) {
         Resolved::Failed { .. } if unreachable => return Verdict::Ok,
-        Resolved::Failed { reason, .. } => Verdict::Fail(reason),
+        Resolved::Failed { reason, .. } => Verdict::Fail(match before {
+            Some(b) => format!("{reason} (was {b})"),
+            None => reason,
+        }),
         Resolved::Address { address, .. } => {
             let probe = prober.probe(&address, &method, true).await;
-            match decide(&address, &probe, unreachable) {
-                v @ Verdict::Fail(_) if matches!(probe, Probe::Absent) => v,
+            match decide(&address, &probe, unreachable, before.as_deref()) {
+                v @ (Verdict::Fail(_) | Verdict::Warn(_)) if matches!(probe, Probe::Absent) => v,
                 v => return v,
             }
         }
     };
-    let Verdict::Fail(reason) = verdict else {
-        unreachable!("only fails get candidates")
-    };
     let candidates = candidates(prober, &method, o, h).await;
-    Verdict::Fail(if candidates.is_empty() {
-        reason
-    } else {
-        format!("{reason}\n     candidates: {}", candidates.join(", "))
-    })
+    let (Verdict::Fail(reason) | Verdict::Warn(reason)) = &mut verdict else {
+        unreachable!("only fails and warns get candidates")
+    };
+    if !candidates.is_empty() {
+        *reason += &format!("\n     candidates: {}", candidates.join(", "));
+    }
+    verdict
 }
 
 /// Addresses (snapshot and static prefix targets) where the method is present, one attempt each.
@@ -491,27 +519,35 @@ service Bidi { rpc Chat(stream M) returns (stream M); }
     #[test]
     fn decide_follows_the_table() {
         let a = "h:443";
-        assert!(matches!(
-            decide(a, &Probe::Present(Code::Unauthenticated), false),
-            Verdict::Ok
-        ));
-        assert!(
-            matches!(decide(a, &Probe::Present(Code::Unauthenticated), true), Verdict::Warn(w) if w.contains("remove it from unreachable"))
-        );
-        assert!(
-            matches!(decide(a, &Probe::Absent, false), Verdict::Fail(f) if f == "h:443 → UNIMPLEMENTED")
-        );
-        assert!(matches!(decide(a, &Probe::Absent, true), Verdict::Ok));
-        assert!(
-            matches!(decide(a, &Probe::Network("refused".into()), false), Verdict::Fail(f) if f.contains("refused"))
-        );
-        assert!(matches!(
-            decide(a, &Probe::Network("refused".into()), true),
-            Verdict::Ok
-        ));
-        for u in [true, false] {
+        let auth = Probe::Present(Code::Unauthenticated);
+        let net = Probe::Network("refused".into());
+        for before in [None, Some(a), Some("old:443")] {
+            assert!(matches!(decide(a, &auth, false, before), Verdict::Ok));
             assert!(
-                matches!(decide(a, &Probe::Inconclusive(Code::Internal), u), Verdict::Warn(w) if w.contains("INTERNAL"))
+                matches!(decide(a, &auth, true, before), Verdict::Warn(w) if w.contains("remove it from unreachable"))
+            );
+            for p in [&Probe::Absent, &net] {
+                assert!(matches!(decide(a, p, true, before), Verdict::Ok));
+            }
+            for u in [true, false] {
+                assert!(
+                    matches!(decide(a, &Probe::Inconclusive(Code::Internal), u, before), Verdict::Warn(w) if w.contains("INTERNAL"))
+                );
+            }
+        }
+        // Not listed and not there: fails only where the harvest moved the service.
+        assert!(
+            matches!(decide(a, &Probe::Absent, false, Some("old:443")), Verdict::Fail(f) if f == "h:443 → UNIMPLEMENTED (was old:443)")
+        );
+        assert!(
+            matches!(decide(a, &net, false, Some("old:443")), Verdict::Fail(f) if f.contains("refused"))
+        );
+        for before in [None, Some(a)] {
+            assert!(
+                matches!(decide(a, &Probe::Absent, false, before), Verdict::Warn(w) if w.starts_with("h:443 → UNIMPLEMENTED: missing"))
+            );
+            assert!(
+                matches!(decide(a, &net, false, before), Verdict::Warn(w) if w.contains("refused"))
             );
         }
     }
@@ -631,10 +667,12 @@ service Bidi { rpc Chat(stream M) returns (stream M); }
         }
     }
 
-    /// Server A answers nothing (UNIMPLEMENTED); B answers per `b_codes`.
+    /// Server A answers nothing (UNIMPLEMENTED); B answers per `b_codes`. `before`: the rules of
+    /// the previous harvest (same snapshot).
     async fn gate_run(
         b_codes: &[(&str, i32)],
         rules: &[(&str, &str)],
+        before: &[(&str, &str)],
         unreachable: &[&str],
     ) -> (Report, String, String) {
         let (a, _sa) = grpc_server(HashMap::new()).await;
@@ -643,7 +681,7 @@ service Bidi { rpc Chat(stream M) returns (stream M); }
         for k in unreachable {
             o.unreachable.insert(k.to_string(), "test".to_string());
         }
-        let h = Harvested {
+        let harvested = |rules: &[(&str, &str)]| Harvested {
             map: rules
                 .iter()
                 .map(|(k, v)| (k.to_string(), v.to_string()))
@@ -655,24 +693,61 @@ service Bidi { rpc Chat(stream M) returns (stream M); }
             .iter()
             .map(|n| pool.get_service_by_name(n).unwrap())
             .collect();
-        let r = gate(plain(), &services, &o, &h).await;
+        let r = gate(
+            plain(),
+            &services,
+            &o,
+            &harvested(rules),
+            &harvested(before),
+        )
+        .await;
         (r, a, b)
     }
 
     #[tokio::test]
-    async fn gate_absent_fails_with_candidate() {
+    async fn gate_absent_fails_only_where_moved() {
         let (r, a, b) = gate_run(
             &[("/t.Unary/Get", 16)],
             &[("t.Unary", "a-id"), ("t.ServerStream", "b-id")],
+            &[("t.Unary", "b-id")],
             &[],
         )
         .await;
-        // t.ServerStream: B answers UNIMPLEMENTED (not in codes) -> also absent.
-        let f = r.fail.iter().find(|f| f.starts_with("t.Unary")).unwrap();
-        assert!(f.contains(&format!("{a} → UNIMPLEMENTED")), "{f}");
+        // t.Unary: moved from B to A, absent at A.
+        assert_eq!(r.fail.len(), 1, "{}", r.summary());
+        let f = &r.fail[0];
+        assert!(
+            f.starts_with(&format!("t.Unary: {a} → UNIMPLEMENTED (was {b})")),
+            "{f}"
+        );
         assert!(
             f.contains(&format!("candidates: {b} (UNAUTHENTICATED) → id b-id")),
             "{f}"
+        );
+        // t.ServerStream: new (no previous rule), B answers UNIMPLEMENTED (not in codes).
+        assert_eq!(r.warn.len(), 1, "{}", r.summary());
+        assert!(r.warn[0].starts_with(&format!("t.ServerStream: {b} → UNIMPLEMENTED: missing")));
+    }
+
+    #[tokio::test]
+    async fn gate_absent_at_unchanged_address_warns_with_candidate() {
+        let rules = [("t.Unary", "a-id"), ("t.ServerStream", "b-id")];
+        let (r, a, b) = gate_run(
+            &[("/t.Unary/Get", 16), ("/t.ServerStream/Watch", 16)],
+            &rules,
+            &rules,
+            &[],
+        )
+        .await;
+        assert!(r.passed() && r.ok == 1, "{}", r.summary());
+        let w = &r.warn[0];
+        assert!(
+            w.starts_with(&format!("t.Unary: {a} → UNIMPLEMENTED: missing")),
+            "{w}"
+        );
+        assert!(
+            w.contains(&format!("candidates: {b} (UNAUTHENTICATED)")),
+            "{w}"
         );
     }
 
@@ -681,6 +756,7 @@ service Bidi { rpc Chat(stream M) returns (stream M); }
         let (r, ..) = gate_run(
             &[("/t.Unary/Get", 16), ("/t.ServerStream/Watch", 16)],
             &[("t.Unary", "a-id"), ("t.ServerStream", "b-id")],
+            &[],
             &["t.Unary"],
         )
         .await;
@@ -693,6 +769,7 @@ service Bidi { rpc Chat(stream M) returns (stream M); }
         let (r, ..) = gate_run(
             &[("/t.Unary/Get", 16), ("/t.ServerStream/Watch", 16)],
             &[("t.Unary", "b-id"), ("t.ServerStream", "b-id")],
+            &[],
             &["t.Unary"],
         )
         .await;
@@ -706,6 +783,7 @@ service Bidi { rpc Chat(stream M) returns (stream M); }
             &[("/t.Unary/Get", 13), ("/t.ServerStream/Watch", 14)],
             &[("t.Unary", "b-id"), ("t.ServerStream", "b-id")],
             &[],
+            &[],
         )
         .await;
         assert_eq!(r.warn.len(), 2, "{}", r.summary());
@@ -717,35 +795,40 @@ service Bidi { rpc Chat(stream M) returns (stream M); }
         let (r, _, b) = gate_run(
             &[("/t.Unary/Get", 16), ("/t.ServerStream/Watch", 16)],
             &[("t.ServerStream", "b-id")],
+            &[("t.Unary", "a-id")],
             &[],
         )
         .await;
         assert_eq!(r.fail.len(), 1, "{}", r.summary());
         let f = &r.fail[0];
         assert!(
-            f.contains("no rule") && f.contains(&format!("candidates: {b} (UNAUTHENTICATED)")),
+            f.contains("no rule (was 127.0.0.1:")
+                && f.contains(&format!("candidates: {b} (UNAUTHENTICATED)")),
             "{f}"
         );
     }
 
     #[tokio::test]
-    async fn gate_closed_port_fails_unless_unreachable() {
+    async fn gate_closed_port_fails_only_where_moved() {
         let closed = closed_port();
         let pool = pool();
         let services = vec![pool.get_service_by_name("t.Unary").unwrap()];
-        let h = Harvested {
-            map: BTreeMap::from([("t.Unary".to_string(), closed.clone())]),
+        let at = |address: &str| Harvested {
+            map: BTreeMap::from([("t.Unary".to_string(), address.to_string())]),
             snapshot: BTreeMap::new(),
         };
-        let r = gate(plain(), &services, &Overrides::default(), &h).await;
+        let none = Overrides::default();
+        let r = gate(plain(), &services, &none, &at(&closed), &at("old:443")).await;
         assert!(
             r.fail.len() == 1 && r.fail[0].contains(&closed),
             "{}",
             r.summary()
         );
+        let r = gate(plain(), &services, &none, &at(&closed), &at(&closed)).await;
+        assert!(r.passed() && r.warn.len() == 1, "{}", r.summary());
         let mut o = Overrides::default();
         o.unreachable.insert("t.Unary".into(), "why".into());
-        let r = gate(plain(), &services, &o, &h).await;
+        let r = gate(plain(), &services, &o, &at(&closed), &at("old:443")).await;
         assert!(r.passed() && r.ok == 1, "{}", r.summary());
     }
 }
