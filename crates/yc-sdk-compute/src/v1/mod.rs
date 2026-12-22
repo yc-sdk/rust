@@ -4151,6 +4151,9 @@ pub struct PrimaryAddress {
     /// Internal DNS configuration
     #[prost(message, repeated, tag = "3")]
     pub dns_records: ::prost::alloc::vec::Vec<DnsRecord>,
+    /// IP prefixes delegated to the instance through this address.
+    #[prost(message, repeated, tag = "4")]
+    pub delegated_prefixes: ::prost::alloc::vec::Vec<IpamCidr>,
 }
 impl ::prost::Name for PrimaryAddress {
     const NAME: &'static str = "PrimaryAddress";
@@ -4208,6 +4211,26 @@ impl ::prost::Name for DnsRecord {
     }
     fn type_url() -> ::prost::alloc::string::String {
         "/yandex.cloud.compute.v1.DnsRecord".into()
+    }
+}
+/// An IPAM CIDR delegated to the instance.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct IpamCidr {
+    /// ID of the delegated IPAM CIDR.
+    #[prost(string, tag = "1")]
+    pub ipam_cidr_id: ::prost::alloc::string::String,
+    /// Delegated IP prefix in CIDR notation.
+    #[prost(string, tag = "2")]
+    pub prefix: ::prost::alloc::string::String,
+}
+impl ::prost::Name for IpamCidr {
+    const NAME: &'static str = "IpamCidr";
+    const PACKAGE: &'static str = "yandex.cloud.compute.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.compute.v1.IpamCidr".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.compute.v1.IpamCidr".into()
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -5980,6 +6003,9 @@ pub struct PrimaryAddressSpec {
     /// Internal DNS configuration
     #[prost(message, repeated, tag = "3")]
     pub dns_record_specs: ::prost::alloc::vec::Vec<DnsRecordSpec>,
+    /// IP prefixes to delegate to the instance through this address.
+    #[prost(message, repeated, tag = "4")]
+    pub delegated_prefix_specs: ::prost::alloc::vec::Vec<IpamCidrSpec>,
 }
 impl ::prost::Name for PrimaryAddressSpec {
     const NAME: &'static str = "PrimaryAddressSpec";
@@ -6040,6 +6066,57 @@ impl ::prost::Name for DnsRecordSpec {
     }
     fn type_url() -> ::prost::alloc::string::String {
         "/yandex.cloud.compute.v1.DnsRecordSpec".into()
+    }
+}
+/// An existing IPAM CIDR or a request to allocate a prefix from an IPAM CIDR.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct IpamCidrSpec {
+    #[prost(oneof = "ipam_cidr_spec::CidrSpec", tags = "1, 2")]
+    pub cidr_spec: ::core::option::Option<ipam_cidr_spec::CidrSpec>,
+}
+/// Nested message and enum types in `IpamCidrSpec`.
+pub mod ipam_cidr_spec {
+    /// Configuration for allocating a prefix from an IPAM CIDR.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct PrefixLenSpec {
+        /// ID of the IPAM CIDR to allocate the prefix from.
+        /// The length must be less than or equal to 50.
+        /// This field is required.
+        #[prost(string, tag = "1")]
+        pub source_ipam_cidr_id: ::prost::alloc::string::String,
+        /// Length of the prefix to allocate, in bits. The value must be between 0 and 128.
+        #[prost(int64, tag = "2")]
+        pub prefix_length: i64,
+    }
+    impl ::prost::Name for PrefixLenSpec {
+        const NAME: &'static str = "PrefixLenSpec";
+        const PACKAGE: &'static str = "yandex.cloud.compute.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.compute.v1.IpamCidrSpec.PrefixLenSpec".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.compute.v1.IpamCidrSpec.PrefixLenSpec".into()
+        }
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum CidrSpec {
+        /// ID of an existing IPAM CIDR to delegate.
+        /// The length must be less than or equal to 50.
+        #[prost(string, tag = "1")]
+        IpamCidrId(::prost::alloc::string::String),
+        /// Allocate and delegate a prefix of the specified length from an IPAM CIDR.
+        #[prost(message, tag = "2")]
+        PrefixLenSpec(PrefixLenSpec),
+    }
+}
+impl ::prost::Name for IpamCidrSpec {
+    const NAME: &'static str = "IpamCidrSpec";
+    const PACKAGE: &'static str = "yandex.cloud.compute.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.compute.v1.IpamCidrSpec".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.compute.v1.IpamCidrSpec".into()
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -6718,7 +6795,9 @@ pub mod reserved_instance_pool {
         /// Number of slots used by running instances
         #[prost(int64, tag = "2")]
         pub used: i64,
-        /// Number of slots available for instances (but not currently used)
+        /// Number of slots available for instances (but not currently used).
+        /// When allow_oversubscription is false, slots reserved for non-running instances are counted as occupied and excluded from available slots.
+        /// When allow_oversubscription is true, non-running instances do not affect the number of available slots.
         #[prost(int64, tag = "3")]
         pub available: i64,
         /// Number of slots unavailable for some reason (for example because of underlying host failure)
@@ -6727,6 +6806,10 @@ pub mod reserved_instance_pool {
         /// Number of slots requested for async update, but still waiting for resources and not yet available for usage
         #[prost(int64, tag = "5")]
         pub pending: i64,
+        /// Number of slots reserved for non-running instances of the pool.
+        /// Used only when allow_oversubscription is false; otherwise, this value is zero.
+        #[prost(int64, tag = "6")]
+        pub occupied: i64,
     }
     impl ::prost::Name for SlotStats {
         const NAME: &'static str = "SlotStats";

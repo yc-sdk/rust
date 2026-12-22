@@ -1456,6 +1456,10 @@ pub mod inventory_configuration {
         ObjectOwner = 12,
         /// The S3 Intelligent-Tiering access tier of the object.
         IntelligentTieringAccessTier = 13,
+        /// The Object Lock event hold status.
+        ObjectLockEventHoldStatus = 14,
+        /// The Object Lock event hold duration, reported with its unit in days or years.
+        ObjectLockEventHoldDuration = 15,
     }
     impl OptionalField {
         /// String value of the enum field names used in the ProtoBuf definition.
@@ -1478,6 +1482,8 @@ pub mod inventory_configuration {
                 Self::ObjectAccessControlList => "OBJECT_ACCESS_CONTROL_LIST",
                 Self::ObjectOwner => "OBJECT_OWNER",
                 Self::IntelligentTieringAccessTier => "INTELLIGENT_TIERING_ACCESS_TIER",
+                Self::ObjectLockEventHoldStatus => "OBJECT_LOCK_EVENT_HOLD_STATUS",
+                Self::ObjectLockEventHoldDuration => "OBJECT_LOCK_EVENT_HOLD_DURATION",
             }
         }
         /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1497,6 +1503,8 @@ pub mod inventory_configuration {
                 "OBJECT_ACCESS_CONTROL_LIST" => Some(Self::ObjectAccessControlList),
                 "OBJECT_OWNER" => Some(Self::ObjectOwner),
                 "INTELLIGENT_TIERING_ACCESS_TIER" => Some(Self::IntelligentTieringAccessTier),
+                "OBJECT_LOCK_EVENT_HOLD_STATUS" => Some(Self::ObjectLockEventHoldStatus),
+                "OBJECT_LOCK_EVENT_HOLD_DURATION" => Some(Self::ObjectLockEventHoldDuration),
                 _ => None,
             }
         }

@@ -63,7 +63,7 @@ pub struct Cluster {
     pub workload_identity_federation: ::core::option::Option<WorkloadIdentityFederation>,
     #[prost(oneof = "cluster::InternetGateway", tags = "12")]
     pub internet_gateway: ::core::option::Option<cluster::InternetGateway>,
-    #[prost(oneof = "cluster::NetworkImplementation", tags = "19")]
+    #[prost(oneof = "cluster::NetworkImplementation", tags = "19, 23, 24, 25, 26")]
     pub network_implementation: ::core::option::Option<cluster::NetworkImplementation>,
 }
 /// Nested message and enum types in `Cluster`.
@@ -160,6 +160,18 @@ pub mod cluster {
     pub enum NetworkImplementation {
         #[prost(message, tag = "19")]
         Cilium(super::Cilium),
+        /// Managed networking in the cluster including VPC native routing (default on create when network_implementation is unset and network_policy.provider is not CALICO).
+        #[prost(message, tag = "23")]
+        NativeNetworking(super::NativeNetworking),
+        /// Managed Calico CNI.
+        #[prost(message, tag = "24")]
+        Calico(super::Calico),
+        /// Bring-your-own CNI - service manages VPC routes to direct traffic to pod IPs to the nodes the pods are deployed on.
+        #[prost(message, tag = "25")]
+        ManageNetworkRoutes(super::ManageNetworkRoutes),
+        /// Bring-your-own CNI - service does not manage VPC routes.
+        #[prost(message, tag = "26")]
+        UnmanagedNetworking(super::UnmanagedNetworking),
     }
 }
 impl ::prost::Name for Cluster {
@@ -637,6 +649,58 @@ impl ::prost::Name for Cilium {
         "/yandex.cloud.k8s.v1.Cilium".into()
     }
 }
+/// Managed networking in the cluster including VPC native routing (default on create when network_implementation is unset and network_policy.provider is not CALICO).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NativeNetworking {}
+impl ::prost::Name for NativeNetworking {
+    const NAME: &'static str = "NativeNetworking";
+    const PACKAGE: &'static str = "yandex.cloud.k8s.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.k8s.v1.NativeNetworking".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.k8s.v1.NativeNetworking".into()
+    }
+}
+/// Managed Calico CNI.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Calico {}
+impl ::prost::Name for Calico {
+    const NAME: &'static str = "Calico";
+    const PACKAGE: &'static str = "yandex.cloud.k8s.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.k8s.v1.Calico".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.k8s.v1.Calico".into()
+    }
+}
+/// Bring-your-own CNI - service manages VPC routes to direct traffic to pod IPs to the nodes the pods are deployed on.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ManageNetworkRoutes {}
+impl ::prost::Name for ManageNetworkRoutes {
+    const NAME: &'static str = "ManageNetworkRoutes";
+    const PACKAGE: &'static str = "yandex.cloud.k8s.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.k8s.v1.ManageNetworkRoutes".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.k8s.v1.ManageNetworkRoutes".into()
+    }
+}
+/// Bring-your-own CNI - service does not manage VPC routes.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UnmanagedNetworking {}
+impl ::prost::Name for UnmanagedNetworking {
+    const NAME: &'static str = "UnmanagedNetworking";
+    const PACKAGE: &'static str = "yandex.cloud.k8s.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.k8s.v1.UnmanagedNetworking".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.k8s.v1.UnmanagedNetworking".into()
+    }
+}
 /// WorkloadIdentityFederation contains configuration for workload identity federation.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct WorkloadIdentityFederation {
@@ -1027,7 +1091,10 @@ pub struct CreateClusterRequest {
     pub workload_identity_federation: ::core::option::Option<WorkloadIdentityFederationSpec>,
     #[prost(oneof = "create_cluster_request::InternetGateway", tags = "8")]
     pub internet_gateway: ::core::option::Option<create_cluster_request::InternetGateway>,
-    #[prost(oneof = "create_cluster_request::NetworkImplementation", tags = "14")]
+    #[prost(
+        oneof = "create_cluster_request::NetworkImplementation",
+        tags = "14, 17, 18, 19, 20"
+    )]
     pub network_implementation:
         ::core::option::Option<create_cluster_request::NetworkImplementation>,
 }
@@ -1043,6 +1110,18 @@ pub mod create_cluster_request {
     pub enum NetworkImplementation {
         #[prost(message, tag = "14")]
         Cilium(super::Cilium),
+        /// Managed networking in the cluster including VPC native routing (default on create when network_implementation is unset and network_policy.provider is not CALICO).
+        #[prost(message, tag = "17")]
+        NativeNetworking(super::NativeNetworking),
+        /// Managed Calico CNI.
+        #[prost(message, tag = "18")]
+        Calico(super::Calico),
+        /// Bring-your-own CNI - service manages VPC routes to direct traffic to pod IPs to the nodes the pods are deployed on.
+        #[prost(message, tag = "19")]
+        ManageNetworkRoutes(super::ManageNetworkRoutes),
+        /// Bring-your-own CNI - service does not manage VPC routes.
+        #[prost(message, tag = "20")]
+        UnmanagedNetworking(super::UnmanagedNetworking),
     }
 }
 impl ::prost::Name for CreateClusterRequest {

@@ -43,6 +43,13 @@ pub struct Application {
     /// Identity provider metadata for the SAML application.
     #[prost(message, optional, tag = "13")]
     pub identity_provider_metadata: ::core::option::Option<IdentityProviderMetadata>,
+    /// Whether the application is visible to assigned users in the My Applications portal.
+    /// Default value: false.
+    #[prost(bool, tag = "14")]
+    pub visible_in_my_apps: bool,
+    /// Convenient name of the application.
+    #[prost(string, tag = "15")]
+    pub display_name: ::prost::alloc::string::String,
 }
 /// Nested message and enum types in `Application`.
 pub mod application {
@@ -136,6 +143,9 @@ pub struct ServiceProvider {
     /// Single Logout Service URLs.
     #[prost(message, repeated, tag = "3")]
     pub slo_urls: ::prost::alloc::vec::Vec<SingleLogoutServiceUrl>,
+    /// SP-initiated sign-on URL.
+    #[prost(string, tag = "4")]
+    pub sign_on_url: ::prost::alloc::string::String,
 }
 impl ::prost::Name for ServiceProvider {
     const NAME: &'static str = "ServiceProvider";
@@ -574,6 +584,13 @@ pub struct CreateApplicationRequest {
     /// Group claims settings for the SAML application.
     #[prost(message, optional, tag = "8")]
     pub group_claims_settings: ::core::option::Option<GroupClaimsSettings>,
+    /// Whether the application is visible to assigned users in the My Applications portal.
+    /// Default value: false.
+    #[prost(bool, tag = "9")]
+    pub visible_in_my_apps: bool,
+    /// Convenient name of the application.
+    #[prost(string, tag = "10")]
+    pub display_name: ::prost::alloc::string::String,
 }
 impl ::prost::Name for CreateApplicationRequest {
     const NAME: &'static str = "CreateApplicationRequest";
@@ -690,6 +707,13 @@ pub struct UpdateApplicationRequest {
     /// New group claims settings for the SAML application.
     #[prost(message, optional, tag = "9")]
     pub group_claims_settings: ::core::option::Option<GroupClaimsSettings>,
+    /// Whether the application is visible to assigned users in the My Applications portal.
+    /// Default value: false.
+    #[prost(bool, tag = "10")]
+    pub visible_in_my_apps: bool,
+    /// Convenient name of the application.
+    #[prost(string, tag = "11")]
+    pub display_name: ::prost::alloc::string::String,
 }
 impl ::prost::Name for UpdateApplicationRequest {
     const NAME: &'static str = "UpdateApplicationRequest";

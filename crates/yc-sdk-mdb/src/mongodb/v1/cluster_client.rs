@@ -589,6 +589,7 @@ impl Create {
         self.request.deletion_protection = value;
         self
     }
+    /// Deprecated. Use maintenance_windows instead.
     /// Maintenance window settings for the cluster.
     #[deprecated]
     pub fn maintenance_window(mut self, value: super::MaintenanceWindow) -> Self {
@@ -697,6 +698,7 @@ impl Update {
         self.request.name = value.into();
         self
     }
+    /// Deprecated. Use maintenance_windows instead.
     /// New maintenance window settings for the cluster.
     #[deprecated]
     pub fn maintenance_window(mut self, value: super::MaintenanceWindow) -> Self {
@@ -1121,6 +1123,7 @@ impl Restore {
         self.request.deletion_protection = value;
         self
     }
+    /// Deprecated. Use maintenance_windows instead.
     /// Maintenance window settings for the cluster.
     #[deprecated]
     pub fn maintenance_window(mut self, value: super::MaintenanceWindow) -> Self {

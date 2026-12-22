@@ -2441,6 +2441,7 @@ pub struct CreateClusterRequest {
     /// Deletion Protection inhibits deletion of the cluster
     #[prost(bool, tag = "12")]
     pub deletion_protection: bool,
+    /// Deprecated. Use maintenance_windows instead.
     /// Maintenance window settings for the cluster.
     #[deprecated]
     #[prost(message, optional, tag = "13")]
@@ -2509,6 +2510,7 @@ pub struct UpdateClusterRequest {
     /// New name for the cluster.
     #[prost(string, tag = "6")]
     pub name: ::prost::alloc::string::String,
+    /// Deprecated. Use maintenance_windows instead.
     /// New maintenance window settings for the cluster.
     #[deprecated]
     #[prost(message, optional, tag = "7")]
@@ -2769,6 +2771,7 @@ pub struct RestoreClusterRequest {
     /// Deletion Protection inhibits deletion of the cluster
     #[prost(bool, tag = "12")]
     pub deletion_protection: bool,
+    /// Deprecated. Use maintenance_windows instead.
     /// Maintenance window settings for the cluster.
     #[deprecated]
     #[prost(message, optional, tag = "13")]
@@ -6467,12 +6470,6 @@ impl ::yc_sdk::__private::Validate for BackupClusterRequest {
 }
 impl ::yc_sdk::__private::Validate for RestoreClusterRequest {
     fn validate(&self) -> ::yc_sdk::Result<()> {
-        if self.backup_id.is_empty() {
-            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
-                "yandex.cloud.mdb.mongodb.v1.RestoreClusterRequest",
-                "backup_id",
-            ));
-        }
         if self.name.is_empty() {
             return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
                 "yandex.cloud.mdb.mongodb.v1.RestoreClusterRequest",

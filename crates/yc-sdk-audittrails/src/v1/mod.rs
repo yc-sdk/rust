@@ -54,7 +54,7 @@ pub struct Trail {
 pub mod trail {
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct Destination {
-        #[prost(oneof = "destination::Destination", tags = "1, 3, 4, 6, 8")]
+        #[prost(oneof = "destination::Destination", tags = "1, 3, 4, 6, 7, 8")]
         pub destination: ::core::option::Option<destination::Destination>,
     }
     /// Nested message and enum types in `Destination`.
@@ -74,6 +74,9 @@ pub mod trail {
             /// Configuration for event delivery to EventRouter
             #[prost(message, tag = "6")]
             Eventrouter(super::EventRouter),
+            /// Configuration for event delivery to ServerlessTrigger
+            #[prost(message, tag = "7")]
+            ServerlessTrigger(super::ServerlessTrigger),
             /// Configuration for event delivery to Monium
             #[prost(message, tag = "8")]
             Monium(super::Monium),
@@ -174,6 +177,22 @@ pub mod trail {
         }
         fn type_url() -> ::prost::alloc::string::String {
             "/yandex.cloud.audittrails.v1.Trail.EventRouter".into()
+        }
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct ServerlessTrigger {
+        /// ID of the ServerlessTrigger
+        #[prost(string, tag = "1")]
+        pub serverless_trigger_id: ::prost::alloc::string::String,
+    }
+    impl ::prost::Name for ServerlessTrigger {
+        const NAME: &'static str = "ServerlessTrigger";
+        const PACKAGE: &'static str = "yandex.cloud.audittrails.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.audittrails.v1.Trail.ServerlessTrigger".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.audittrails.v1.Trail.ServerlessTrigger".into()
         }
     }
     /// Monium destination has no user-configurable parameters.
@@ -1017,6 +1036,9 @@ impl ::yc_sdk::__private::Validate for Trail {
                 "destination",
             ));
         }
+        if let ::core::option::Option::Some(v) = &self.destination {
+            <trail::Destination as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
         if self.status == 0 {
             return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
                 "yandex.cloud.audittrails.v1.Trail",
@@ -1034,6 +1056,27 @@ impl ::yc_sdk::__private::Validate for Trail {
         }
         if let ::core::option::Option::Some(v) = &self.filtering_policy {
             <trail::FilteringPolicy as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for trail::Destination {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if let ::core::option::Option::Some(trail::destination::Destination::ServerlessTrigger(v)) =
+            &self.destination
+        {
+            <trail::ServerlessTrigger as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for trail::ServerlessTrigger {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.serverless_trigger_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.audittrails.v1.Trail.ServerlessTrigger",
+                "serverless_trigger_id",
+            ));
         }
         ::core::result::Result::Ok(())
     }
@@ -1287,6 +1330,9 @@ impl ::yc_sdk::__private::Validate for CreateTrailRequest {
                 "destination",
             ));
         }
+        if let ::core::option::Option::Some(v) = &self.destination {
+            <trail::Destination as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
         if self.service_account_id.is_empty() {
             return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
                 "yandex.cloud.audittrails.v1.CreateTrailRequest",
@@ -1309,6 +1355,9 @@ impl ::yc_sdk::__private::Validate for UpdateTrailRequest {
                 "yandex.cloud.audittrails.v1.UpdateTrailRequest",
                 "trail_id",
             ));
+        }
+        if let ::core::option::Option::Some(v) = &self.destination {
+            <trail::Destination as ::yc_sdk::__private::Validate>::validate(v)?;
         }
         if let ::core::option::Option::Some(v) = &self.filter {
             <trail::Filter as ::yc_sdk::__private::Validate>::validate(v)?;

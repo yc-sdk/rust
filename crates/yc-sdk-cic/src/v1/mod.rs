@@ -941,18 +941,38 @@ pub mod public_connection {
         Unspecified = 0,
         #[deprecated]
         CloudServiceYandex = 1,
+        /// Public Yandex Cloud IP ranges.
         CloudServiceAllPublic = 2,
+        /// Yandex Object Storage endpoints.
         CloudServiceS3 = 3,
+        /// Yandex Cloud machine learning API endpoints.
         CloudServiceMl = 4,
+        /// The Yandex Cloud API gateway.
         CloudServiceApigw = 5,
+        /// Yandex Container Registry endpoints.
         CloudServiceContainerRegistry = 6,
+        /// The Yandex Cloud management console.
         CloudServiceConsole = 7,
+        /// Yandex Monitoring endpoints.
         CloudServiceMonitoring = 8,
+        /// The YandexGPT text generation API.
         CloudServiceYandexGpt = 9,
+        /// All service API endpoints available over the public connection.
         CloudServicesAllApiEndpoint = 10,
+        /// Yandex Message Queue endpoints.
         CloudServiceYmq = 11,
+        /// Yandex SpeechSense endpoints.
         CloudServiceSpeechSense = 12,
+        /// The AI Studio assistant API.
         CloudServiceAiAssistant = 13,
+        /// Public Yandex BareMetal networks.
+        CloudServiceBaremetal = 14,
+        /// Yandex Cloud CDN networks.
+        CloudServiceCdn = 15,
+        /// Yandex Smart Web Security networks.
+        CloudServiceSws = 16,
+        /// Cloud Gaming networks.
+        CloudServiceCloudGaming = 17,
     }
     impl CloudServiceType {
         /// String value of the enum field names used in the ProtoBuf definition.
@@ -976,6 +996,10 @@ pub mod public_connection {
                 Self::CloudServiceYmq => "CLOUD_SERVICE_YMQ",
                 Self::CloudServiceSpeechSense => "CLOUD_SERVICE_SPEECH_SENSE",
                 Self::CloudServiceAiAssistant => "CLOUD_SERVICE_AI_ASSISTANT",
+                Self::CloudServiceBaremetal => "CLOUD_SERVICE_BAREMETAL",
+                Self::CloudServiceCdn => "CLOUD_SERVICE_CDN",
+                Self::CloudServiceSws => "CLOUD_SERVICE_SWS",
+                Self::CloudServiceCloudGaming => "CLOUD_SERVICE_CLOUD_GAMING",
             }
         }
         /// Creates an enum from field names used in the ProtoBuf definition.
@@ -998,6 +1022,10 @@ pub mod public_connection {
                 "CLOUD_SERVICE_YMQ" => Some(Self::CloudServiceYmq),
                 "CLOUD_SERVICE_SPEECH_SENSE" => Some(Self::CloudServiceSpeechSense),
                 "CLOUD_SERVICE_AI_ASSISTANT" => Some(Self::CloudServiceAiAssistant),
+                "CLOUD_SERVICE_BAREMETAL" => Some(Self::CloudServiceBaremetal),
+                "CLOUD_SERVICE_CDN" => Some(Self::CloudServiceCdn),
+                "CLOUD_SERVICE_SWS" => Some(Self::CloudServiceSws),
+                "CLOUD_SERVICE_CLOUD_GAMING" => Some(Self::CloudServiceCloudGaming),
                 _ => None,
             }
         }
@@ -1006,9 +1034,13 @@ pub mod public_connection {
     #[repr(i32)]
     pub enum Status {
         Unspecified = 0,
+        /// The public connection is being created.
         Creating = 1,
+        /// The public connection is being updated.
         Updating = 2,
+        /// The public connection is being deleted.
         Deleting = 3,
+        /// The public connection is active.
         Active = 4,
     }
     impl Status {
@@ -1949,6 +1981,8 @@ pub struct TrunkConnectionTicketSpec {
     /// Deletion protection flag for the future TrunkConnection.
     #[prost(bool, tag = "7")]
     pub deletion_protection: bool,
+    #[prost(oneof = "trunk_connection_ticket_spec::Joint", tags = "10, 11, 12")]
+    pub joint: ::core::option::Option<trunk_connection_ticket_spec::Joint>,
 }
 /// Nested message and enum types in `TrunkConnectionTicketSpec`.
 pub mod trunk_connection_ticket_spec {
@@ -2003,6 +2037,18 @@ pub mod trunk_connection_ticket_spec {
         fn type_url() -> ::prost::alloc::string::String {
             "/yandex.cloud.cic.v1.TrunkConnectionTicketSpec.PartnerJoint".into()
         }
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Joint {
+        /// Single-port joint config.
+        #[prost(message, tag = "10")]
+        SinglePortDirectJoint(SinglePortDirectJoint),
+        /// LAG joint config.
+        #[prost(message, tag = "11")]
+        LagDirectJoint(LagDirectJoint),
+        /// Partner-managed joint config.
+        #[prost(message, tag = "12")]
+        PartnerJoint(PartnerJoint),
     }
 }
 impl ::prost::Name for TrunkConnectionTicketSpec {
@@ -2383,6 +2429,12 @@ impl ::yc_sdk::__private::Validate for TrunkConnectionTicketSpec {
                 "point_of_presence_id",
             ));
         }
+        match &self.joint {
+::core::option::Option::Some(trunk_connection_ticket_spec::Joint::SinglePortDirectJoint(v)) => <trunk_connection_ticket_spec::SinglePortDirectJoint as ::yc_sdk::__private::Validate>::validate(v)?,
+::core::option::Option::Some(trunk_connection_ticket_spec::Joint::LagDirectJoint(v)) => <trunk_connection_ticket_spec::LagDirectJoint as ::yc_sdk::__private::Validate>::validate(v)?,
+::core::option::Option::Some(trunk_connection_ticket_spec::Joint::PartnerJoint(v)) => <trunk_connection_ticket_spec::PartnerJoint as ::yc_sdk::__private::Validate>::validate(v)?,
+_ => {}
+}
         ::core::result::Result::Ok(())
     }
 }

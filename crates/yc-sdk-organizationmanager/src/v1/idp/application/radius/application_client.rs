@@ -363,6 +363,14 @@ impl Create {
         self.request.labels = value;
         self
     }
+    /// Convenient name of the application.
+    pub fn display_name(
+        mut self,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.request.display_name = value.into();
+        self
+    }
     /// Sets the timeout of the call.
     pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
         self.options.timeout = ::core::option::Option::Some(timeout);
@@ -414,7 +422,7 @@ impl Update {
         self
     }
     /// Field mask that specifies which fields of the application are going to be updated.
-    /// The public API supports name, description and labels.
+    /// Supported fields are name, description, labels and display_name.
     pub fn update_mask(mut self, value: ::prost_types::FieldMask) -> Self {
         self.request.update_mask = ::core::option::Option::Some(value);
         self
@@ -435,6 +443,14 @@ impl Update {
         value: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
     ) -> Self {
         self.request.labels = value;
+        self
+    }
+    /// Convenient name of the application.
+    pub fn display_name(
+        mut self,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.request.display_name = value.into();
         self
     }
     /// Sets the timeout of the call.

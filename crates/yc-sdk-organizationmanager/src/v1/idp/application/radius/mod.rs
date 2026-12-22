@@ -32,6 +32,9 @@ pub struct Application {
     /// Modification timestamp.
     #[prost(message, optional, tag = "8")]
     pub updated_at: ::core::option::Option<::prost_types::Timestamp>,
+    /// Convenient name of the application.
+    #[prost(string, tag = "9")]
+    pub display_name: ::prost::alloc::string::String,
 }
 /// Nested message and enum types in `Application`.
 pub mod application {
@@ -167,6 +170,9 @@ pub struct CreateApplicationRequest {
     #[prost(map = "string, string", tag = "4")]
     pub labels:
         ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+    /// Convenient name of the application.
+    #[prost(string, tag = "5")]
+    pub display_name: ::prost::alloc::string::String,
 }
 impl ::prost::Name for CreateApplicationRequest {
     const NAME: &'static str = "CreateApplicationRequest";
@@ -205,7 +211,7 @@ pub struct UpdateApplicationRequest {
     #[prost(string, tag = "1")]
     pub application_id: ::prost::alloc::string::String,
     /// Field mask that specifies which fields of the application are going to be updated.
-    /// The public API supports name, description and labels.
+    /// Supported fields are name, description, labels and display_name.
     #[prost(message, optional, tag = "2")]
     pub update_mask: ::core::option::Option<::prost_types::FieldMask>,
     /// New name for the RADIUS application.
@@ -218,6 +224,9 @@ pub struct UpdateApplicationRequest {
     #[prost(map = "string, string", tag = "5")]
     pub labels:
         ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+    /// Convenient name of the application.
+    #[prost(string, tag = "6")]
+    pub display_name: ::prost::alloc::string::String,
 }
 impl ::prost::Name for UpdateApplicationRequest {
     const NAME: &'static str = "UpdateApplicationRequest";

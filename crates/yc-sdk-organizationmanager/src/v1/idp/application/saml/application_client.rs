@@ -412,6 +412,20 @@ impl Create {
         self.request.group_claims_settings = ::core::option::Option::Some(value);
         self
     }
+    /// Whether the application is visible to assigned users in the My Applications portal.
+    /// Default value: false.
+    pub fn visible_in_my_apps(mut self, value: bool) -> Self {
+        self.request.visible_in_my_apps = value;
+        self
+    }
+    /// Convenient name of the application.
+    pub fn display_name(
+        mut self,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.request.display_name = value.into();
+        self
+    }
     /// Sets the timeout of the call.
     pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
         self.options.timeout = ::core::option::Option::Some(timeout);
@@ -503,6 +517,20 @@ impl Update {
     /// New group claims settings for the SAML application.
     pub fn group_claims_settings(mut self, value: super::GroupClaimsSettings) -> Self {
         self.request.group_claims_settings = ::core::option::Option::Some(value);
+        self
+    }
+    /// Whether the application is visible to assigned users in the My Applications portal.
+    /// Default value: false.
+    pub fn visible_in_my_apps(mut self, value: bool) -> Self {
+        self.request.visible_in_my_apps = value;
+        self
+    }
+    /// Convenient name of the application.
+    pub fn display_name(
+        mut self,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.request.display_name = value.into();
         self
     }
     /// Sets the timeout of the call.

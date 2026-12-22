@@ -3037,6 +3037,9 @@ pub struct NetworkInterface {
     /// MAC address that is assigned to the network interface.
     #[prost(string, tag = "2")]
     pub mac_address: ::prost::alloc::string::String,
+    /// MAC addresses of the physical ports in the link aggregation group (LAG).
+    #[prost(string, repeated, tag = "3")]
+    pub lag_mac_addresses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// ID of the configuration network interface that determines the network interface configuration.
     /// The configuration network interface defines available modes (public/private) and other properties
     /// for the network interface. This field is optional. If not specified, the configuration will be

@@ -2220,7 +2220,7 @@ impl ::prost::Name for MetastoreConnectionSpec {
 /// YC Object Storage is AWS-compatible.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct IcebergS3ConnectionSpec {
-    #[prost(oneof = "iceberg_s3_connection_spec::Storage", tags = "1")]
+    #[prost(oneof = "iceberg_s3_connection_spec::Storage", tags = "1, 2")]
     pub storage: ::core::option::Option<iceberg_s3_connection_spec::Storage>,
 }
 /// Nested message and enum types in `IcebergS3ConnectionSpec`.
@@ -2230,6 +2230,9 @@ pub mod iceberg_s3_connection_spec {
         /// Configuration for connection to S3 storage.
         #[prost(message, tag = "1")]
         ExternalS3(super::ExternalIcebergS3StorageSpec),
+        /// Configuration for connection to YC Object Storage.
+        #[prost(message, tag = "2")]
+        YandexObjectStorage(super::YandexObjectStorageIcebergStorageSpec),
     }
 }
 impl ::prost::Name for IcebergS3ConnectionSpec {
@@ -2265,6 +2268,23 @@ impl ::prost::Name for ExternalIcebergS3StorageSpec {
     }
     fn type_url() -> ::prost::alloc::string::String {
         "/yandex.cloud.mdb.kafka.v1.ExternalIcebergS3StorageSpec".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct YandexObjectStorageIcebergStorageSpec {
+    #[prost(string, tag = "1")]
+    pub bucket: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub service_account_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for YandexObjectStorageIcebergStorageSpec {
+    const NAME: &'static str = "YandexObjectStorageIcebergStorageSpec";
+    const PACKAGE: &'static str = "yandex.cloud.mdb.kafka.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.mdb.kafka.v1.YandexObjectStorageIcebergStorageSpec".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.mdb.kafka.v1.YandexObjectStorageIcebergStorageSpec".into()
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2860,7 +2880,7 @@ impl ::prost::Name for MetastoreConnection {
 /// YC Object Storage is AWS-compatible.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct IcebergS3Connection {
-    #[prost(oneof = "iceberg_s3_connection::Storage", tags = "1")]
+    #[prost(oneof = "iceberg_s3_connection::Storage", tags = "1, 2")]
     pub storage: ::core::option::Option<iceberg_s3_connection::Storage>,
 }
 /// Nested message and enum types in `IcebergS3Connection`.
@@ -2870,6 +2890,9 @@ pub mod iceberg_s3_connection {
         /// Configuration for connection to S3 storage.
         #[prost(message, tag = "1")]
         ExternalS3(super::ExternalIcebergS3Storage),
+        /// Configuration for connection to Yandex Object Storage.
+        #[prost(message, tag = "2")]
+        YandexObjectStorage(super::YandexObjectStorageIcebergStorage),
     }
 }
 impl ::prost::Name for IcebergS3Connection {
@@ -2902,6 +2925,25 @@ impl ::prost::Name for ExternalIcebergS3Storage {
     }
     fn type_url() -> ::prost::alloc::string::String {
         "/yandex.cloud.mdb.kafka.v1.ExternalIcebergS3Storage".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct YandexObjectStorageIcebergStorage {
+    /// Name of the Object Storage bucket.
+    #[prost(string, tag = "1")]
+    pub bucket: ::prost::alloc::string::String,
+    /// ID of the service account used for access to Object Storage.
+    #[prost(string, tag = "2")]
+    pub service_account_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for YandexObjectStorageIcebergStorage {
+    const NAME: &'static str = "YandexObjectStorageIcebergStorage";
+    const PACKAGE: &'static str = "yandex.cloud.mdb.kafka.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.mdb.kafka.v1.YandexObjectStorageIcebergStorage".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.mdb.kafka.v1.YandexObjectStorageIcebergStorage".into()
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4725,6 +4767,17 @@ impl ::yc_sdk::__private::Validate for ConnectorSpec {
         ::core::result::Result::Ok(())
     }
 }
+impl ::yc_sdk::__private::Validate for UpdateConnectorSpec {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if let ::core::option::Option::Some(
+            update_connector_spec::ConnectorConfig::ConnectorConfigIcebergSink(v),
+        ) = &self.connector_config
+        {
+            <UpdateConnectorConfigIcebergSinkSpec as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
+        ::core::result::Result::Ok(())
+    }
+}
 impl ::yc_sdk::__private::Validate for ConnectorConfigS3SinkSpec {
     fn validate(&self) -> ::yc_sdk::Result<()> {
         if self.topics.is_empty() {
@@ -4756,10 +4809,43 @@ impl ::yc_sdk::__private::Validate for ConnectorConfigIcebergSinkSpec {
                 "s3_connection",
             ));
         }
+        if let ::core::option::Option::Some(v) = &self.s3_connection {
+            <IcebergS3ConnectionSpec as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
         if self.control_topic.is_empty() {
             return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
                 "yandex.cloud.mdb.kafka.v1.ConnectorConfigIcebergSinkSpec",
                 "control_topic",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for UpdateConnectorConfigIcebergSinkSpec {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if let ::core::option::Option::Some(v) = &self.s3_connection {
+            <IcebergS3ConnectionSpec as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for IcebergS3ConnectionSpec {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if let ::core::option::Option::Some(
+            iceberg_s3_connection_spec::Storage::YandexObjectStorage(v),
+        ) = &self.storage
+        {
+            <YandexObjectStorageIcebergStorageSpec as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for YandexObjectStorageIcebergStorageSpec {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.bucket.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.mdb.kafka.v1.YandexObjectStorageIcebergStorageSpec",
+                "bucket",
             ));
         }
         ::core::result::Result::Ok(())
@@ -4843,6 +4929,9 @@ impl ::yc_sdk::__private::Validate for UpdateConnectorRequest {
                 "yandex.cloud.mdb.kafka.v1.UpdateConnectorRequest",
                 "connector_spec",
             ));
+        }
+        if let ::core::option::Option::Some(v) = &self.connector_spec {
+            <UpdateConnectorSpec as ::yc_sdk::__private::Validate>::validate(v)?;
         }
         ::core::result::Result::Ok(())
     }
