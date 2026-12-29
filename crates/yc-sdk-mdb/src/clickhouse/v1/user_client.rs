@@ -355,6 +355,15 @@ impl Update {
         self.request.deletion_protection_mode = value as i32;
         self
     }
+    /// Constraints keyed by the REST field name in UserSettings.
+    /// Including constraints in update_mask replaces all rules. An empty map clears them.
+    pub fn constraints(
+        mut self,
+        value: ::std::collections::HashMap<::std::string::String, super::SettingConstraint>,
+    ) -> Self {
+        self.request.constraints = value;
+        self
+    }
     /// Sets the timeout of the call.
     pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
         self.options.timeout = ::core::option::Option::Some(timeout);

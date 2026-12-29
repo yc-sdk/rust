@@ -1790,6 +1790,9 @@ pub struct RestoreClusterRequest {
     /// Service account that will be used to access a Yandex Cloud resources
     #[prost(string, tag = "24")]
     pub service_account_id: ::prost::alloc::string::String,
+    /// Logging configuration for the restored cluster.
+    #[prost(message, optional, tag = "26")]
+    pub logging: ::core::option::Option<LoggingConfig>,
     /// ID of the key to encrypt cluster disks.
     #[prost(message, optional, tag = "14")]
     pub disk_encryption_key_id: ::core::option::Option<::prost::alloc::string::String>,

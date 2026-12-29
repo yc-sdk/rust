@@ -407,10 +407,10 @@ pub mod security_rule {
     /// SmartProtection object.
     #[derive(Clone, PartialEq, ::prost::Message)]
     pub struct SmartProtection {
-        /// Mode of protection.
+        /// Mode of protection. Supported values: `FULL` (ML and behavioral analysis with SmartCaptcha or other browser checks for suspicious requests) and `API` (the same analysis without SmartCaptcha or JS Challenge). Blocking policies still apply in `API` mode, but requests that would be challenged in `FULL` mode may be allowed.
         #[prost(enumeration = "smart_protection::Mode", tag = "1")]
         pub mode: i32,
-        /// The condition for matching the rule.
+        /// Conditions for selecting requests for Smart Protection analysis. If omitted or empty, all requests match. All configured conditions must match (AND); IP ranges in one `ip_ranges_match` check are alternatives (OR). A match does not by itself block requests or send them to SmartCaptcha.
         #[prost(message, optional, tag = "2")]
         pub condition: ::core::option::Option<super::Condition>,
     }
@@ -423,11 +423,11 @@ pub mod security_rule {
         #[repr(i32)]
         pub enum Mode {
             Unspecified = 0,
-            /// Full protection means that the traffic will be checked based on ML models and behavioral analysis,
-            /// with suspicious requests being sent to SmartCaptcha.
+            /// Full protection using ML models and behavioral analysis.
+            /// Suspicious requests may be sent to SmartCaptcha or other browser checks.
             Full = 1,
-            /// API protection means checking the traffic based on ML models and behavioral analysis without sending suspicious
-            /// requests to SmartCaptcha. The suspicious requests will be blocked.
+            /// API protection using ML models and behavioral analysis without SmartCaptcha or JS Challenge.
+            /// Blocking policies still apply, but requests that would be challenged in FULL mode may be allowed.
             Api = 2,
         }
         impl Mode {

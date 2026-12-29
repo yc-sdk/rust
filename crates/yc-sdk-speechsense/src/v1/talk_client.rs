@@ -20,6 +20,7 @@ impl TalkClient {
         }
     }
     /// rpc for uploading talk document as single message
+    /// This method is available only via gRPC. REST is not supported.
     pub fn upload(&self) -> Upload {
         Upload {
             client: self.inner.clone(),
@@ -28,6 +29,7 @@ impl TalkClient {
         }
     }
     /// rpc for uploading text talk document
+    /// This method is available only via gRPC. REST is not supported.
     pub fn upload_text(&self) -> UploadText {
         UploadText {
             client: self.inner.clone(),

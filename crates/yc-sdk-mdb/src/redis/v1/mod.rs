@@ -359,6 +359,7 @@ pub struct Cluster {
     /// Valkey cluster mode on/off.
     #[prost(bool, tag = "13")]
     pub sharded: bool,
+    /// Deprecated. Use maintenance_windows instead.
     /// Maintenance window for the cluster.
     #[deprecated]
     #[prost(message, optional, tag = "14")]
@@ -1085,11 +1086,13 @@ pub struct ShardAutoscalingSettings {
     #[prost(bool, tag = "1")]
     pub enabled: bool,
     /// Minimum number of shards the cluster can scale down to.
+    /// Zero means unspecified; the API requires a positive value when autoscaling is enabled.
     #[prost(int64, tag = "2")]
     pub min_shards: i64,
     /// Maximum number of shards the cluster can scale up to.
     /// Must be greater than or equal to \[min_shards\] and must not exceed
     /// the maximum number of shards allowed for the cluster.
+    /// Zero means unspecified; the API requires a positive value when autoscaling is enabled.
     #[prost(int64, tag = "3")]
     pub max_shards: i64,
     /// CPU utilization threshold.

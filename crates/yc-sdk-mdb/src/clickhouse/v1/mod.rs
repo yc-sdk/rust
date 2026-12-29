@@ -4760,6 +4760,9 @@ pub struct User {
     /// Deletion protection mode. Default value is `DELETION_PROTECTION_MODE_DISABLED`.
     #[prost(enumeration = "DeletionProtectionMode", tag = "9")]
     pub deletion_protection_mode: i32,
+    /// Constraints keyed by the REST field name in UserSettings (for example, maxExecutionTime).
+    #[prost(map = "string, message", tag = "1001")]
+    pub constraints: ::std::collections::HashMap<::prost::alloc::string::String, SettingConstraint>,
 }
 impl ::prost::Name for User {
     const NAME: &'static str = "User";
@@ -6993,6 +6996,29 @@ impl ::prost::Name for ConnectionManager {
         "/yandex.cloud.mdb.clickhouse.v1.ConnectionManager".into()
     }
 }
+/// Constraints on changes to a user setting.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SettingConstraint {
+    /// Inclusive lower bound for a numeric setting, as a decimal string in the setting's API units.
+    #[prost(message, optional, tag = "1")]
+    pub min: ::core::option::Option<::prost::alloc::string::String>,
+    /// Inclusive upper bound for a numeric setting, as a decimal string in the setting's API units.
+    #[prost(message, optional, tag = "2")]
+    pub max: ::core::option::Option<::prost::alloc::string::String>,
+    /// Whether the user is prevented from changing this setting.
+    #[prost(bool, tag = "3")]
+    pub readonly: bool,
+}
+impl ::prost::Name for SettingConstraint {
+    const NAME: &'static str = "SettingConstraint";
+    const PACKAGE: &'static str = "yandex.cloud.mdb.clickhouse.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.mdb.clickhouse.v1.SettingConstraint".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.mdb.clickhouse.v1.SettingConstraint".into()
+    }
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct UserSpec {
     /// User name.
@@ -7024,6 +7050,9 @@ pub struct UserSpec {
     /// Deletion protection mode. Default value is `DELETION_PROTECTION_MODE_DISABLED`.
     #[prost(enumeration = "DeletionProtectionMode", tag = "9")]
     pub deletion_protection_mode: i32,
+    /// Constraints keyed by the REST field name in UserSettings (for example, maxExecutionTime).
+    #[prost(map = "string, message", tag = "10")]
+    pub constraints: ::std::collections::HashMap<::prost::alloc::string::String, SettingConstraint>,
 }
 impl ::prost::Name for UserSpec {
     const NAME: &'static str = "UserSpec";
@@ -7213,6 +7242,10 @@ pub struct UpdateUserRequest {
     /// Deletion protection mode.
     #[prost(enumeration = "DeletionProtectionMode", tag = "11")]
     pub deletion_protection_mode: i32,
+    /// Constraints keyed by the REST field name in UserSettings.
+    /// Including constraints in update_mask replaces all rules. An empty map clears them.
+    #[prost(map = "string, message", tag = "12")]
+    pub constraints: ::std::collections::HashMap<::prost::alloc::string::String, SettingConstraint>,
 }
 impl ::prost::Name for UpdateUserRequest {
     const NAME: &'static str = "UpdateUserRequest";

@@ -362,6 +362,7 @@ pub struct Cluster {
     /// Indicates current sharding status of the cluster.
     #[prost(bool, tag = "13")]
     pub sharded: bool,
+    /// Deprecated. Use maintenance_windows instead.
     /// Maintenance window for the cluster.
     #[deprecated]
     #[prost(message, optional, tag = "14")]
@@ -3854,6 +3855,44 @@ impl ::prost::Name for StepdownHostsMetadata {
         "/yandex.cloud.mdb.mongodb.v1.StepdownHostsMetadata".into()
     }
 }
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PromoteHostsRequest {
+    /// ID of the StoreDoc cluster.
+    #[prost(string, tag = "1")]
+    pub cluster_id: ::prost::alloc::string::String,
+    /// Target hosts for primary promotion. Currently exactly one host is supported.
+    #[prost(string, repeated, tag = "2")]
+    pub host_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+impl ::prost::Name for PromoteHostsRequest {
+    const NAME: &'static str = "PromoteHostsRequest";
+    const PACKAGE: &'static str = "yandex.cloud.mdb.mongodb.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.mdb.mongodb.v1.PromoteHostsRequest".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.mdb.mongodb.v1.PromoteHostsRequest".into()
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PromoteHostsMetadata {
+    /// ID of the StoreDoc cluster.
+    #[prost(string, tag = "1")]
+    pub cluster_id: ::prost::alloc::string::String,
+    /// Target hosts for primary promotion.
+    #[prost(string, repeated, tag = "2")]
+    pub host_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+impl ::prost::Name for PromoteHostsMetadata {
+    const NAME: &'static str = "PromoteHostsMetadata";
+    const PACKAGE: &'static str = "yandex.cloud.mdb.mongodb.v1";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.mdb.mongodb.v1.PromoteHostsMetadata".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.mdb.mongodb.v1.PromoteHostsMetadata".into()
+    }
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HostSpec {
     /// ID of the availability zone where the host resides.
@@ -6767,6 +6806,17 @@ impl ::yc_sdk::__private::Validate for StepdownHostsRequest {
         if self.cluster_id.is_empty() {
             return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
                 "yandex.cloud.mdb.mongodb.v1.StepdownHostsRequest",
+                "cluster_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for PromoteHostsRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.cluster_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.mdb.mongodb.v1.PromoteHostsRequest",
                 "cluster_id",
             ));
         }

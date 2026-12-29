@@ -247,6 +247,9 @@ pub struct SecuritySettings {
     /// ID of the signature certificate to use.
     #[prost(string, tag = "2")]
     pub signature_certificate_id: ::prost::alloc::string::String,
+    /// Settings for encrypting responses.
+    #[prost(message, optional, tag = "4")]
+    pub response_encryption: ::core::option::Option<ResponseEncryption>,
 }
 /// Nested message and enum types in `SecuritySettings`.
 pub mod security_settings {
@@ -296,6 +299,107 @@ impl ::prost::Name for SecuritySettings {
     }
     fn type_url() -> ::prost::alloc::string::String {
         "/yandex.cloud.organizationmanager.v1.idp.application.saml.SecuritySettings".into()
+    }
+}
+/// Settings for encrypting assertions in SAML responses.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ResponseEncryption {
+    /// Whether to encrypt assertions in SAML responses. Disabled by default.
+    #[prost(bool, tag = "1")]
+    pub require_response_encryption: bool,
+    /// ID of the service provider certificate uploaded for this application with type ENCRYPT_RESPONSE.
+    /// Required when encryption is enabled.
+    #[prost(string, tag = "2")]
+    pub encryption_certificate_id: ::prost::alloc::string::String,
+    /// Algorithm for encrypting SAML assertions.
+    /// Defaults to AES_128_CBC.
+    #[prost(
+        enumeration = "response_encryption::DataEncryptionAlgorithm",
+        tag = "3"
+    )]
+    pub data_encryption_algorithm: i32,
+    /// Algorithm for encrypting the data encryption key.
+    /// Defaults to RSA_OAEP_SHA1.
+    #[prost(enumeration = "response_encryption::KeyEncryptionAlgorithm", tag = "4")]
+    pub key_encryption_algorithm: i32,
+}
+/// Nested message and enum types in `ResponseEncryption`.
+pub mod response_encryption {
+    /// Algorithms for encrypting SAML assertions.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+    #[repr(i32)]
+    pub enum DataEncryptionAlgorithm {
+        /// The data encryption algorithm is not specified.
+        Unspecified = 0,
+        /// AES in CBC mode with a 128-bit key.
+        Aes128Cbc = 1,
+        /// AES in CBC mode with a 256-bit key.
+        Aes256Cbc = 2,
+    }
+    impl DataEncryptionAlgorithm {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "DATA_ENCRYPTION_ALGORITHM_UNSPECIFIED",
+                Self::Aes128Cbc => "AES_128_CBC",
+                Self::Aes256Cbc => "AES_256_CBC",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "DATA_ENCRYPTION_ALGORITHM_UNSPECIFIED" => Some(Self::Unspecified),
+                "AES_128_CBC" => Some(Self::Aes128Cbc),
+                "AES_256_CBC" => Some(Self::Aes256Cbc),
+                _ => None,
+            }
+        }
+    }
+    /// Algorithms for encrypting the data encryption key.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+    #[repr(i32)]
+    pub enum KeyEncryptionAlgorithm {
+        /// The key encryption algorithm is not specified.
+        Unspecified = 0,
+        /// RSA-OAEP with SHA-1.
+        RsaOaepSha1 = 1,
+        /// RSA-OAEP with SHA-256.
+        RsaOaepSha256 = 2,
+    }
+    impl KeyEncryptionAlgorithm {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "KEY_ENCRYPTION_ALGORITHM_UNSPECIFIED",
+                Self::RsaOaepSha1 => "RSA_OAEP_SHA1",
+                Self::RsaOaepSha256 => "RSA_OAEP_SHA256",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "KEY_ENCRYPTION_ALGORITHM_UNSPECIFIED" => Some(Self::Unspecified),
+                "RSA_OAEP_SHA1" => Some(Self::RsaOaepSha1),
+                "RSA_OAEP_SHA256" => Some(Self::RsaOaepSha256),
+                _ => None,
+            }
+        }
+    }
+}
+impl ::prost::Name for ResponseEncryption {
+    const NAME: &'static str = "ResponseEncryption";
+    const PACKAGE: &'static str = "yandex.cloud.organizationmanager.v1.idp.application.saml";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.organizationmanager.v1.idp.application.saml.ResponseEncryption".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.organizationmanager.v1.idp.application.saml.ResponseEncryption".into()
     }
 }
 /// Attribute mapping configuration for SAML applications.
@@ -397,7 +501,7 @@ impl ::prost::Name for Attribute {
     }
 }
 /// Group claims settings for SAML applications.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GroupClaimsSettings {
     /// Distribution type for group claims.
     #[prost(enumeration = "GroupDistributionType", tag = "1")]
@@ -408,6 +512,9 @@ pub struct GroupClaimsSettings {
     /// Source of the group value provided to the application.
     #[prost(enumeration = "GroupAttributeValue", tag = "3")]
     pub group_attribute_value: i32,
+    /// Mapping of groups to SAML attribute values.
+    #[prost(message, repeated, tag = "4")]
+    pub mapping: ::prost::alloc::vec::Vec<GroupMappingEntry>,
 }
 impl ::prost::Name for GroupClaimsSettings {
     const NAME: &'static str = "GroupClaimsSettings";
@@ -417,6 +524,26 @@ impl ::prost::Name for GroupClaimsSettings {
     }
     fn type_url() -> ::prost::alloc::string::String {
         "/yandex.cloud.organizationmanager.v1.idp.application.saml.GroupClaimsSettings".into()
+    }
+}
+/// Mapping of a group to SAML attribute values.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GroupMappingEntry {
+    /// ID of the group. Subject IDs cannot contain whitespace or colons.
+    #[prost(string, tag = "1")]
+    pub group_id: ::prost::alloc::string::String,
+    /// Values provided to the application for the group.
+    #[prost(string, repeated, tag = "2")]
+    pub output_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+impl ::prost::Name for GroupMappingEntry {
+    const NAME: &'static str = "GroupMappingEntry";
+    const PACKAGE: &'static str = "yandex.cloud.organizationmanager.v1.idp.application.saml";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.organizationmanager.v1.idp.application.saml.GroupMappingEntry".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.organizationmanager.v1.idp.application.saml.GroupMappingEntry".into()
     }
 }
 /// Group distribution types for SAML applications.
@@ -1223,6 +1350,9 @@ pub struct ListSignatureCertificatesRequest {
     /// A filter expression that filters resources listed in the response.
     #[prost(string, tag = "4")]
     pub filter: ::prost::alloc::string::String,
+    /// Type of certificates to list.
+    #[prost(enumeration = "SignatureCertificateType", tag = "5")]
+    pub r#type: i32,
 }
 impl ::prost::Name for ListSignatureCertificatesRequest {
     const NAME: &'static str = "ListSignatureCertificatesRequest";
@@ -1378,6 +1508,80 @@ impl ::prost::Name for DeleteSignatureCertificateMetadata {
         "/yandex.cloud.organizationmanager.v1.idp.application.saml.DeleteSignatureCertificateMetadata".into()
     }
 }
+/// Request to upload a service provider certificate.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UploadSignatureCertificateRequest {
+    /// ID of the SAML application to upload the certificate for.
+    #[prost(string, tag = "1")]
+    pub application_id: ::prost::alloc::string::String,
+    /// Intended use of the certificate.
+    #[prost(enumeration = "SignatureCertificateType", tag = "2")]
+    pub r#type: i32,
+    /// Raw content of certificate file.
+    #[prost(string, tag = "3")]
+    pub content: ::prost::alloc::string::String,
+}
+impl ::prost::Name for UploadSignatureCertificateRequest {
+    const NAME: &'static str = "UploadSignatureCertificateRequest";
+    const PACKAGE: &'static str = "yandex.cloud.organizationmanager.v1.idp.application.saml";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.organizationmanager.v1.idp.application.saml.UploadSignatureCertificateRequest"
+            .into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.organizationmanager.v1.idp.application.saml.UploadSignatureCertificateRequest".into()
+    }
+}
+/// Metadata for the \[SignatureCertificateService.Upload\] operation.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UploadSignatureCertificateMetadata {
+    /// ID of the uploaded certificate.
+    #[prost(string, tag = "1")]
+    pub signature_certificate_id: ::prost::alloc::string::String,
+}
+impl ::prost::Name for UploadSignatureCertificateMetadata {
+    const NAME: &'static str = "UploadSignatureCertificateMetadata";
+    const PACKAGE: &'static str = "yandex.cloud.organizationmanager.v1.idp.application.saml";
+    fn full_name() -> ::prost::alloc::string::String {
+        "yandex.cloud.organizationmanager.v1.idp.application.saml.UploadSignatureCertificateMetadata".into()
+    }
+    fn type_url() -> ::prost::alloc::string::String {
+        "/yandex.cloud.organizationmanager.v1.idp.application.saml.UploadSignatureCertificateMetadata".into()
+    }
+}
+/// Intended use of a SAML application certificate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum SignatureCertificateType {
+    /// The certificate type is not specified.
+    Unspecified = 0,
+    /// Sign SAML responses.
+    SignResponse = 1,
+    /// Encrypt assertions in SAML responses.
+    EncryptResponse = 2,
+}
+impl SignatureCertificateType {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "SIGNATURE_CERTIFICATE_TYPE_UNSPECIFIED",
+            Self::SignResponse => "SIGN_RESPONSE",
+            Self::EncryptResponse => "ENCRYPT_RESPONSE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "SIGNATURE_CERTIFICATE_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
+            "SIGN_RESPONSE" => Some(Self::SignResponse),
+            "ENCRYPT_RESPONSE" => Some(Self::EncryptResponse),
+            _ => None,
+        }
+    }
+}
 impl ::yc_sdk::__private::Validate for Application {
     fn validate(&self) -> ::yc_sdk::Result<()> {
         if let ::core::option::Option::Some(v) = &self.service_provider {
@@ -1385,6 +1589,9 @@ impl ::yc_sdk::__private::Validate for Application {
         }
         if let ::core::option::Option::Some(v) = &self.attribute_mapping {
             <AttributeMapping as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
+        if let ::core::option::Option::Some(v) = &self.group_claims_settings {
+            <GroupClaimsSettings as ::yc_sdk::__private::Validate>::validate(v)?;
         }
         ::core::result::Result::Ok(())
     }
@@ -1479,6 +1686,25 @@ impl ::yc_sdk::__private::Validate for Attribute {
         ::core::result::Result::Ok(())
     }
 }
+impl ::yc_sdk::__private::Validate for GroupClaimsSettings {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        for v in &self.mapping {
+            <GroupMappingEntry as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for GroupMappingEntry {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.group_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.organizationmanager.v1.idp.application.saml.GroupMappingEntry",
+                "group_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
 impl ::yc_sdk::__private::Validate for GetApplicationRequest {
     fn validate(&self) -> ::yc_sdk::Result<()> {
         if self.application_id.is_empty() {
@@ -1529,6 +1755,9 @@ impl ::yc_sdk::__private::Validate for CreateApplicationRequest {
         if let ::core::option::Option::Some(v) = &self.attribute_mapping {
             <AttributeMappingSpec as ::yc_sdk::__private::Validate>::validate(v)?;
         }
+        if let ::core::option::Option::Some(v) = &self.group_claims_settings {
+            <GroupClaimsSettings as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
         ::core::result::Result::Ok(())
     }
 }
@@ -1573,6 +1802,9 @@ impl ::yc_sdk::__private::Validate for UpdateApplicationRequest {
         }
         if let ::core::option::Option::Some(v) = &self.attribute_mapping {
             <AttributeMappingSpec as ::yc_sdk::__private::Validate>::validate(v)?;
+        }
+        if let ::core::option::Option::Some(v) = &self.group_claims_settings {
+            <GroupClaimsSettings as ::yc_sdk::__private::Validate>::validate(v)?;
         }
         ::core::result::Result::Ok(())
     }
@@ -1721,6 +1953,29 @@ impl ::yc_sdk::__private::Validate for UpdateSignatureCertificateRequest {
             return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
                 "yandex.cloud.organizationmanager.v1.idp.application.saml.UpdateSignatureCertificateRequest",
                 "signature_certificate_id",
+            ));
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+impl ::yc_sdk::__private::Validate for UploadSignatureCertificateRequest {
+    fn validate(&self) -> ::yc_sdk::Result<()> {
+        if self.application_id.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.organizationmanager.v1.idp.application.saml.UploadSignatureCertificateRequest",
+                "application_id",
+            ));
+        }
+        if self.r#type == 0 {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.organizationmanager.v1.idp.application.saml.UploadSignatureCertificateRequest",
+                "type",
+            ));
+        }
+        if self.content.is_empty() {
+            return ::core::result::Result::Err(::yc_sdk::__private::missing_field(
+                "yandex.cloud.organizationmanager.v1.idp.application.saml.UploadSignatureCertificateRequest",
+                "content",
             ));
         }
         ::core::result::Result::Ok(())

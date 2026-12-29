@@ -2914,6 +2914,55 @@ pub struct AutoScalePolicy {
     /// Maximum number of worker instances.
     #[prost(int64, tag = "2")]
     pub max_count: i64,
+    /// Settings of worker autoscaling.
+    /// On update of the whole policy an omitted value keeps the current settings
+    /// and an empty value resets every setting to its default.
+    #[prost(message, optional, tag = "3")]
+    pub scaling_config: ::core::option::Option<auto_scale_policy::ScalingConfig>,
+}
+/// Nested message and enum types in `AutoScalePolicy`.
+pub mod auto_scale_policy {
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct ScalingConfig {
+        /// Target average CPU utilization of workers, as a percentage of requested CPU.
+        /// The autoscaler does not scale on CPU while the utilization stays close to the target.
+        /// If not set, the service default is used.
+        #[prost(message, optional, tag = "1")]
+        pub cpu_utilization_target: ::core::option::Option<i64>,
+        /// Target utilization of the worker query memory pool, in percent.
+        /// The autoscaler considers both average utilization and memory pressure on individual workers.
+        /// If not set, the service default is used.
+        #[prost(message, optional, tag = "2")]
+        pub query_memory_utilization_target: ::core::option::Option<i64>,
+        /// How long the load must stay low before the number of workers is reduced.
+        /// During this period the pool keeps the highest number of workers the load required.
+        /// After that the pool shrinks gradually, and each removed worker first gets drain_timeout to finish its tasks.
+        /// If not set, the service default is used.
+        #[prost(message, optional, tag = "3")]
+        pub scale_down_stabilization_window: ::core::option::Option<::prost_types::Duration>,
+        /// How long the last worker stays after the last query before the pool scales to zero.
+        /// Applies only when min_count is 0.
+        /// The last worker never stops earlier than scale_down_stabilization_window allows.
+        /// If not set, the service default is used.
+        #[prost(message, optional, tag = "4")]
+        pub scale_to_zero_idle_timeout: ::core::option::Option<::prost_types::Duration>,
+        /// How long a worker selected for removal is given to finish its tasks.
+        /// After the timeout the worker starts to shut down, but its unfinished tasks
+        /// keep running until the shutdown grace period of the worker ends, so they can outlive the timeout.
+        /// If not set, the service default is used.
+        #[prost(message, optional, tag = "5")]
+        pub drain_timeout: ::core::option::Option<::prost_types::Duration>,
+    }
+    impl ::prost::Name for ScalingConfig {
+        const NAME: &'static str = "ScalingConfig";
+        const PACKAGE: &'static str = "yandex.cloud.trino.v1";
+        fn full_name() -> ::prost::alloc::string::String {
+            "yandex.cloud.trino.v1.AutoScalePolicy.ScalingConfig".into()
+        }
+        fn type_url() -> ::prost::alloc::string::String {
+            "/yandex.cloud.trino.v1.AutoScalePolicy.ScalingConfig".into()
+        }
+    }
 }
 impl ::prost::Name for AutoScalePolicy {
     const NAME: &'static str = "AutoScalePolicy";

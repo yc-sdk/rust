@@ -1993,6 +1993,11 @@ impl Restore {
         self.request.maintenance_windows = ::core::option::Option::Some(value);
         self
     }
+    /// Logging configuration for the restored cluster.
+    pub fn logging(mut self, value: super::LoggingConfig) -> Self {
+        self.request.logging = ::core::option::Option::Some(value);
+        self
+    }
     /// Sets the timeout of the call.
     pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
         self.options.timeout = ::core::option::Option::Some(timeout);

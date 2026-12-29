@@ -248,6 +248,15 @@ impl ClusterClient {
             options: ::core::default::Default::default(),
         }
     }
+    /// Switches primary to the specified hosts.
+    /// (-- api-linter: yc::1702::method-verb-prefix=disabled --)
+    pub fn promote_hosts(&self) -> PromoteHosts {
+        PromoteHosts {
+            client: self.inner.clone(),
+            request: ::core::default::Default::default(),
+            options: ::core::default::Default::default(),
+        }
+    }
     /// Retrieves a list of access bindings for the specified StoreDoc cluster.
     pub fn list_access_bindings(&self) -> ListAccessBindings {
         ListAccessBindings {
@@ -2535,6 +2544,66 @@ impl StepdownHosts {
                 self.request,
                 self.options,
                 ::yc_sdk::__private::unpack::<super::StepdownHostsMetadata>,
+                ::yc_sdk::__private::unpack_unit,
+            )
+            .await
+    }
+}
+/// Builder for [`ClusterClient::promote_hosts`].
+#[must_use]
+pub struct PromoteHosts {
+    client: ::yc_sdk::__private::Client,
+    request: super::PromoteHostsRequest,
+    options: ::yc_sdk::__private::CallOptions,
+}
+
+impl PromoteHosts {
+    /// ID of the StoreDoc cluster.
+    pub fn cluster_id(mut self, value: impl ::core::convert::Into<::std::string::String>) -> Self {
+        self.request.cluster_id = value.into();
+        self
+    }
+    /// Target hosts for primary promotion. Currently exactly one host is supported.
+    pub fn host_names(
+        mut self,
+        value: impl ::core::iter::IntoIterator<Item = impl ::core::convert::Into<::std::string::String>>,
+    ) -> Self {
+        self.request.host_names = value.into_iter().map(::core::convert::Into::into).collect();
+        self
+    }
+    /// Sets the timeout of the call.
+    pub fn timeout(mut self, timeout: ::core::time::Duration) -> Self {
+        self.options.timeout = ::core::option::Option::Some(timeout);
+        self
+    }
+    /// Adds a header to the call.
+    pub fn header(
+        mut self,
+        name: impl ::core::convert::Into<::std::string::String>,
+        value: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.options.headers.push((name.into(), value.into()));
+        self
+    }
+    /// Sets the idempotency key of the call.
+    pub fn idempotency_key(
+        mut self,
+        key: impl ::core::convert::Into<::std::string::String>,
+    ) -> Self {
+        self.options.idempotency_key = ::core::option::Option::Some(key.into());
+        self
+    }
+    /// Sends the request; the result is a long-running operation.
+    pub async fn send(
+        self,
+    ) -> ::yc_sdk::Result<::yc_sdk::Operation<super::PromoteHostsMetadata, ()>> {
+        <super::PromoteHostsRequest as ::yc_sdk::__private::Validate>::validate(&self.request)?;
+        self.client
+            .operation(
+                "/yandex.cloud.mdb.mongodb.v1.ClusterService/PromoteHosts",
+                self.request,
+                self.options,
+                ::yc_sdk::__private::unpack::<super::PromoteHostsMetadata>,
                 ::yc_sdk::__private::unpack_unit,
             )
             .await
